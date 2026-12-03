@@ -8,91 +8,246 @@
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #111111);
-    --hint: var(--tg-theme-hint-color, #8a8a8e);
-    --accent: var(--tg-theme-button-color, #2481cc);
-    --bar: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #1b1b1f);
+    --hint: var(--tg-theme-hint-color, #7a7f87);
+    --accent: var(--tg-theme-button-color, #2f6fed);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(127, 127, 127, .22);
+    --tabbar-h: 58px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
   }
-  #app { display: flex; flex-direction: column; height: 100%; }
-  main { flex: 1; overflow-y: auto; padding: 24px 20px; }
-  .section { display: none; }
-  .section.active { display: block; }
-  .section h1 { margin: 0 0 8px; font-size: 24px; }
-  .section p { margin: 0; color: var(--hint); }
 
-  nav {
-    display: flex;
-    background: var(--bar);
-    border-top: 1px solid rgba(128,128,128,.25);
+  /* ===== Вкладки ===== */
+  .tab { display: none; }
+  .tab.is-active { display: block; }
+  .tab-empty { padding: 20px 16px; max-width: 560px; margin: 0 auto; }
+  .tab-empty h1 { margin: 0 0 20px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+  .tab-empty p { color: var(--hint); }
+
+  /* ===== Нижнее меню ===== */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; background: var(--bg); border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  nav button {
-    flex: 1;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 8px 0 6px;
-    background: none; border: 0;
-    color: var(--hint);
-    font-size: 11px;
-    cursor: pointer;
+  .tabbar button {
+    flex: 1; height: var(--tabbar-h); border: 0; background: none; color: var(--hint);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font: inherit; font-size: 11px; cursor: pointer;
   }
-  nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  nav button.active { color: var(--accent); }
+  .tabbar button svg { width: 22px; height: 22px; }
+  .tabbar button.is-active { color: var(--accent); font-weight: 600; }
+  .tabbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+  /* ===== Раздел «Словарь» (все классы с префиксом dict-) ===== */
+  .dict-screen { display: none; padding: 20px 16px 32px; max-width: 560px; margin: 0 auto; }
+  .dict-screen.is-active { display: block; }
+  .dict-title { margin: 0 0 20px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+
+  .dict-all {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 18px 16px; border: 0; border-radius: 16px; text-align: left;
+    background: var(--accent); color: var(--accent-text); font: inherit; cursor: pointer;
+  }
+  .dict-all strong { display: block; font-size: 17px; }
+  .dict-all span { font-size: 13px; opacity: .85; }
+  .dict-all .dict-chev-end { margin-left: auto; flex: none; }
+
+  .dict-study { margin-top: 28px; }
+  .dict-study-head { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--hint); }
+  .dict-group { margin-top: 14px; }
+  .dict-group-title { margin: 0 0 10px; font-size: 19px; font-weight: 650; }
+  .dict-folders { display: grid; gap: 8px; }
+  .dict-folder {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 14px; border: 0; border-radius: 14px; text-align: left;
+    background: var(--bg2); color: var(--text); font: inherit; cursor: pointer;
+  }
+  .dict-folder:active, .dict-all:active { transform: scale(.985); }
+  .dict-folder:focus-visible, .dict-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dict-folder-icon { flex: none; color: var(--accent); }
+  .dict-folder-name { font-weight: 600; }
+  .dict-folder-level { display: block; font-size: 13px; color: var(--hint); }
+  .dict-folder .dict-chev { margin-left: auto; flex: none; color: var(--hint); }
+
+  .dict-back {
+    display: inline-flex; align-items: center; gap: 4px; margin: 0 0 14px -4px; padding: 6px 8px;
+    border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer;
+  }
+  .dict-empty { margin-top: 48px; text-align: center; color: var(--hint); }
+  .dict-empty p { margin: 6px 0 0; font-size: 14px; }
+  .dict-empty strong { display: block; color: var(--text); font-size: 17px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<div id="app">
-  <main>
-    <section id="profile" class="section active"><h1>Профиль</h1><p>Раздел пока пуст</p></section>
-    <section id="dictionary" class="section"><h1>Словарь</h1><p>Раздел пока пуст</p></section>
-    <section id="theory" class="section"><h1>Теория</h1><p>Раздел пока пуст</p></section>
-    <section id="movies" class="section"><h1>Кино</h1><p>Раздел пока пуст</p></section>
-    <section id="settings" class="section"><h1>Настройки</h1><p>Раздел пока пуст</p></section>
-  </main>
 
-  <nav>
-    <button data-tab="profile" class="active">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-      Профиль
-    </button>
-    <button data-tab="dictionary">
-      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
-      Словарь
-    </button>
-    <button data-tab="theory">
-      <svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg>
-      Теория
-    </button>
-    <button data-tab="movies">
-      <svg viewBox="0 0 24 24"><rect x="2" y="8" width="13" height="10" rx="2"/><path d="M15 11.5l6-3v8l-6-3"/><circle cx="6" cy="5" r="2.2"/><circle cx="11.5" cy="5" r="2.2"/></svg>
-      Кино
-    </button>
-    <button data-tab="settings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      Настройки
-    </button>
-  </nav>
-</div>
+<!-- ============ ПРОФИЛЬ ============ -->
+<main class="tab tab-empty" id="tab-profile">
+  <h1>Профиль</h1>
+  <p>Раздел пока пуст</p>
+</main>
+
+<!-- ============ СЛОВАРЬ ============ -->
+<main class="tab is-active" id="tab-dictionary">
+  <div id="dictionary">
+
+    <!-- Главная страница словаря -->
+    <section class="dict-screen is-active" id="dict-home">
+      <h1 class="dict-title">Словарь</h1>
+
+      <button class="dict-all" data-go="dict-all">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H19"/></svg>
+        <div><strong>ВСЕ ТЕРМИНЫ</strong><span>Ваши слова одним списком</span></div>
+        <svg class="dict-chev-end" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+
+      <!-- ИЗУЧИТЬ: сам не кликабельный, внутри подразделы с папками -->
+      <div class="dict-study">
+        <h2 class="dict-study-head">ИЗУЧИТЬ</h2>
+
+        <!-- Подраздел 1. Следующие подразделы (идиомы, фразовые глаголы и т.д.) добавлять ниже по тому же шаблону -->
+        <div class="dict-group">
+          <h3 class="dict-group-title">Учитесь на своем уровне</h3>
+          <div class="dict-folders">
+            <button class="dict-folder" data-go="dict-a">
+              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
+              <span><span class="dict-folder-name">Базовый словарный запас</span><span class="dict-folder-level">A1–A2</span></span>
+              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="dict-folder" data-go="dict-b">
+              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
+              <span><span class="dict-folder-name">Словарный запас</span><span class="dict-folder-level">B1–B2</span></span>
+              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button class="dict-folder" data-go="dict-c">
+              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
+              <span><span class="dict-folder-name">Лексика уровня</span><span class="dict-folder-level">C1–C2</span></span>
+              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Все термины -->
+    <section class="dict-screen" id="dict-all">
+      <button class="dict-back" data-back>‹ Назад</button>
+      <h1 class="dict-title">Все термины</h1>
+      <div class="dict-empty"><strong>Пока пусто</strong><p>Здесь будут слова, которые вы добавите в свой словарь.</p></div>
+    </section>
+
+    <!-- Папки уровней -->
+    <section class="dict-screen" id="dict-a">
+      <button class="dict-back" data-back>‹ Назад</button>
+      <h1 class="dict-title">Базовый словарный запас</h1>
+      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень A1–A2. Слова появятся здесь.</p></div>
+    </section>
+    <section class="dict-screen" id="dict-b">
+      <button class="dict-back" data-back>‹ Назад</button>
+      <h1 class="dict-title">Словарный запас</h1>
+      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень B1–B2. Слова появятся здесь.</p></div>
+    </section>
+    <section class="dict-screen" id="dict-c">
+      <button class="dict-back" data-back>‹ Назад</button>
+      <h1 class="dict-title">Лексика уровня</h1>
+      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень C1–C2. Слова появятся здесь.</p></div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ============ ТЕОРИЯ ============ -->
+<main class="tab tab-empty" id="tab-theory">
+  <h1>Теория</h1>
+  <p>Раздел пока пуст</p>
+</main>
+
+<!-- ============ КИНО ============ -->
+<main class="tab tab-empty" id="tab-cinema">
+  <h1>Кино</h1>
+  <p>Раздел пока пуст</p>
+</main>
+
+<!-- ============ НАСТРОЙКИ ============ -->
+<main class="tab tab-empty" id="tab-settings">
+  <h1>Настройки</h1>
+  <p>Раздел пока пуст</p>
+</main>
+
+<!-- ============ НИЖНЕЕ МЕНЮ ============ -->
+<nav class="tabbar" aria-label="Разделы">
+  <button data-tab="tab-profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль
+  </button>
+  <button data-tab="tab-dictionary" class="is-active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H19"/></svg>Словарь
+  </button>
+  <button data-tab="tab-theory">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Z"/><path d="M12 6v14"/></svg>Теория
+  </button>
+  <button data-tab="tab-cinema">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5v-5Z"/></svg>Кино
+  </button>
+  <button data-tab="tab-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Настройки
+  </button>
+</nav>
 
 <script>
-  const tg = window.Telegram && window.Telegram.WebApp;
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
-  const buttons = document.querySelectorAll('nav button');
-  const sections = document.querySelectorAll('.section');
+  var currentTab = 'tab-dictionary';
+  var dictStack = ['dict-home'];   // история переходов внутри словаря
 
-  function openTab(name) {
-    buttons.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-    sections.forEach(s => s.classList.toggle('active', s.id === name));
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+  function updateBackButton() {
+    if (!tg || !tg.BackButton) return;
+    var needBack = currentTab === 'tab-dictionary' && dictStack.length > 1;
+    needBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
-  buttons.forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+  /* --- Нижнее меню --- */
+  function showTab(id) {
+    currentTab = id;
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('is-active', t.id === id); });
+    document.querySelectorAll('.tabbar button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.tab === id); });
+    window.scrollTo(0, 0);
+    updateBackButton();
+  }
+  document.querySelector('.tabbar').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (b) showTab(b.dataset.tab);
+  });
+
+  /* --- Словарь --- */
+  var dict = document.getElementById('dictionary');
+  function dictShow(id) {
+    dict.querySelectorAll('.dict-screen').forEach(function (s) { s.classList.toggle('is-active', s.id === id); });
+    window.scrollTo(0, 0);
+    updateBackButton();
+  }
+  function dictGo(id) { dictStack.push(id); dictShow(id); }
+  function dictBack() { if (dictStack.length > 1) { dictStack.pop(); dictShow(dictStack[dictStack.length - 1]); } }
+
+  dict.addEventListener('click', function (e) {
+    var to = e.target.closest('[data-go]');
+    if (to) return dictGo(to.getAttribute('data-go'));
+    if (e.target.closest('[data-back]')) dictBack();
+  });
+  if (tg && tg.BackButton) tg.BackButton.onClick(dictBack);
+
+  updateBackButton();
+})();
 </script>
 </body>
 </html>
