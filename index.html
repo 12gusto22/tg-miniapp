@@ -85,6 +85,26 @@
   .dict-empty p { margin: 6px 0 0; font-size: 14px; }
   .dict-empty strong { display: block; color: var(--text); font-size: 17px; }
 
+
+  .dict-words {
+    min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 20px; border: 1.5px dashed var(--line); border-radius: 16px; color: var(--hint);
+  }
+  .dict-words strong { display: block; color: var(--text); font-size: 17px; }
+  .dict-words p { margin: 6px 0 0; font-size: 14px; }
+  .dict-practice {
+    display: block; width: 100%; margin-top: 16px; padding: 15px; border: 0; border-radius: 14px;
+    background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .dict-practice:active { transform: scale(.985); }
+  .dict-practice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dict-toast {
+    position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 16px);
+    transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; z-index: 20;
+    background: var(--text); color: var(--bg); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .dict-toast.is-on { opacity: 1; }
+
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -98,71 +118,7 @@
 
 <!-- ============ СЛОВАРЬ ============ -->
 <main class="tab is-active" id="tab-dictionary">
-  <div id="dictionary">
-
-    <!-- Главная страница словаря -->
-    <section class="dict-screen is-active" id="dict-home">
-      <h1 class="dict-title">Словарь</h1>
-
-      <button class="dict-all" data-go="dict-all">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H19"/></svg>
-        <div><strong>ВСЕ ТЕРМИНЫ</strong><span>Ваши слова одним списком</span></div>
-        <svg class="dict-chev-end" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-      </button>
-
-      <!-- ИЗУЧИТЬ: сам не кликабельный, внутри подразделы с папками -->
-      <div class="dict-study">
-        <h2 class="dict-study-head">ИЗУЧИТЬ</h2>
-
-        <!-- Подраздел 1. Следующие подразделы (идиомы, фразовые глаголы и т.д.) добавлять ниже по тому же шаблону -->
-        <div class="dict-group">
-          <h3 class="dict-group-title">Учитесь на своем уровне</h3>
-          <div class="dict-folders">
-            <button class="dict-folder" data-go="dict-a">
-              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
-              <span><span class="dict-folder-name">Базовый словарный запас</span><span class="dict-folder-level">A1–A2</span></span>
-              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-            </button>
-            <button class="dict-folder" data-go="dict-b">
-              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
-              <span><span class="dict-folder-name">Словарный запас</span><span class="dict-folder-level">B1–B2</span></span>
-              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-            </button>
-            <button class="dict-folder" data-go="dict-c">
-              <svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
-              <span><span class="dict-folder-name">Лексика уровня</span><span class="dict-folder-level">C1–C2</span></span>
-              <svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Все термины -->
-    <section class="dict-screen" id="dict-all">
-      <button class="dict-back" data-back>‹ Назад</button>
-      <h1 class="dict-title">Все термины</h1>
-      <div class="dict-empty"><strong>Пока пусто</strong><p>Здесь будут слова, которые вы добавите в свой словарь.</p></div>
-    </section>
-
-    <!-- Папки уровней -->
-    <section class="dict-screen" id="dict-a">
-      <button class="dict-back" data-back>‹ Назад</button>
-      <h1 class="dict-title">Базовый словарный запас</h1>
-      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень A1–A2. Слова появятся здесь.</p></div>
-    </section>
-    <section class="dict-screen" id="dict-b">
-      <button class="dict-back" data-back>‹ Назад</button>
-      <h1 class="dict-title">Словарный запас</h1>
-      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень B1–B2. Слова появятся здесь.</p></div>
-    </section>
-    <section class="dict-screen" id="dict-c">
-      <button class="dict-back" data-back>‹ Назад</button>
-      <h1 class="dict-title">Лексика уровня</h1>
-      <div class="dict-empty"><strong>Раздел готовится</strong><p>Уровень C1–C2. Слова появятся здесь.</p></div>
-    </section>
-
-  </div>
+  <div id="dictionary"></div>
 </main>
 
 <!-- ============ ТЕОРИЯ ============ -->
@@ -230,7 +186,71 @@
   });
 
   /* --- Словарь --- */
+  // Структура раздела. Чтобы добавить категорию или блок — добавьте строку в этот список.
+  var FOLDER = '<svg class="dict-folder-icon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2.5h7.5A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>';
+  var CHEV = '<svg class="dict-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  function placeholders(prefix) {
+    return [1, 2, 3].map(function (n) { return { id: 'dict-' + prefix + '-' + n, name: 'Категория ' + n, sub: 'Скоро' }; });
+  }
+  var GROUPS = [
+    { title: 'Учитесь на своем уровне', items: [
+      { id: 'dict-a', name: 'Базовый словарный запас', sub: 'A1–A2' },
+      { id: 'dict-b', name: 'Словарный запас', sub: 'B1–B2' },
+      { id: 'dict-c', name: 'Лексика уровня', sub: 'C1–C2' } ] },
+    { title: 'Освойте повседневные выражения', items: [
+      { id: 'dict-idioms', name: 'Expressions & Idioms', sub: '' },
+      { id: 'dict-phrasal', name: 'Phrasal Verbs', sub: '' } ] },
+    { title: 'Говорите уверенно на работе', items: placeholders('work') },
+    { title: 'Путешествуйте без забот', items: placeholders('travel') },
+    { title: 'Справляйтесь с повседневными ситуациями', items: placeholders('daily') },
+    { title: 'Заботьтесь о своем здоровье', items: placeholders('health') },
+    { title: 'Сдайте экзамен на отлично', items: placeholders('exam') }
+  ];
+
   var dict = document.getElementById('dictionary');
+  var toastTimer;
+
+  function toast(msg) {
+    var t = document.getElementById('dict-toast');
+    t.textContent = msg; t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 1800);
+  }
+
+  function pageHtml(id, title, emptyTitle, emptyText) {
+    return '<section class="dict-screen" id="' + id + '">' +
+      '<button class="dict-back" data-back>‹ Назад</button>' +
+      '<h1 class="dict-title">' + title + '</h1>' +
+      '<div class="dict-words" data-words><div><strong>' + emptyTitle + '</strong><p>' + emptyText + '</p></div></div>' +
+      '<button class="dict-practice" data-practice>Практика</button>' +
+    '</section>';
+  }
+
+  function render() {
+    var home = '<section class="dict-screen is-active" id="dict-home"><h1 class="dict-title">Словарь</h1>' +
+      '<button class="dict-all" data-go="dict-all">' +
+        '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H19"/></svg>' +
+        '<div><strong>ВСЕ ТЕРМИНЫ</strong><span>Ваши слова одним списком</span></div>' +
+        '<svg class="dict-chev-end" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>' +
+      '</button>' +
+      '<div class="dict-study"><h2 class="dict-study-head">ИЗУЧИТЬ</h2>';
+    var pages = pageHtml('dict-all', 'Все термины', 'Пока пусто', 'Здесь будут слова, которые вы добавите в свой словарь.');
+
+    GROUPS.forEach(function (g) {
+      home += '<div class="dict-group"><h3 class="dict-group-title">' + g.title + '</h3><div class="dict-folders">';
+      g.items.forEach(function (it) {
+        home += '<button class="dict-folder" data-go="' + it.id + '">' + FOLDER +
+          '<span><span class="dict-folder-name">' + it.name + '</span>' +
+          (it.sub ? '<span class="dict-folder-level">' + it.sub + '</span>' : '') + '</span>' + CHEV + '</button>';
+        pages += pageHtml(it.id, it.name, 'Список слов пуст', 'Слова этой категории появятся здесь.');
+      });
+      home += '</div></div>';
+    });
+    home += '</div></section>';
+    dict.innerHTML = home + pages + '<div class="dict-toast" id="dict-toast" role="status"></div>';
+  }
+  render();
+
   function dictShow(id) {
     dict.querySelectorAll('.dict-screen').forEach(function (s) { s.classList.toggle('is-active', s.id === id); });
     window.scrollTo(0, 0);
@@ -242,7 +262,8 @@
   dict.addEventListener('click', function (e) {
     var to = e.target.closest('[data-go]');
     if (to) return dictGo(to.getAttribute('data-go'));
-    if (e.target.closest('[data-back]')) dictBack();
+    if (e.target.closest('[data-back]')) return dictBack();
+    if (e.target.closest('[data-practice]')) toast('Практика появится позже');
   });
   if (tg && tg.BackButton) tg.BackButton.onClick(dictBack);
 
