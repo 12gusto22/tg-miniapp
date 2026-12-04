@@ -122,6 +122,53 @@
   .dict-add:active { transform: scale(.94); }
   .dict-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+
+  /* ===== Практика: карточки ===== */
+  .pr-meta { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 13px; color: var(--hint); }
+  .pr-progress { height: 4px; margin: 0 0 16px; border-radius: 2px; background: var(--bg2); overflow: hidden; }
+  .pr-progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .pr-stage { position: relative; height: min(56vh, 440px); margin-bottom: 16px; user-select: none; -webkit-user-select: none; }
+  .pr-under { position: absolute; inset: 0; border-radius: 22px; background: var(--bg2); opacity: .65; transform: translateY(10px) scale(.95); }
+  .pr-card, .pr-card * { touch-action: pan-y; }
+  .pr-card { position: absolute; inset: 0; perspective: 1000px; cursor: grab; outline: none; will-change: transform; }
+  .pr-card.is-anim { transition: transform .22s ease-out, opacity .22s ease-out; }
+  .pr-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+  .pr-card.is-flipped .pr-inner { transform: rotateY(180deg); }
+  .pr-face {
+    position: absolute; inset: 0; padding: 24px 20px; overflow: auto; border-radius: 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: var(--bg2); border: 1px solid var(--line);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .pr-face-back { transform: rotateY(180deg); }
+  .pr-word { font-size: 34px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .pr-pron { font-size: 18px; color: var(--hint); }
+  .pr-ex { margin-top: 16px; font-size: 18px; }
+  .pr-tr { font-size: 28px; font-weight: 650; overflow-wrap: anywhere; }
+  .pr-extr { margin-top: 12px; font-size: 17px; color: var(--hint); }
+  .pr-tip { position: absolute; bottom: 12px; left: 0; right: 0; font-size: 12px; color: var(--hint); opacity: .8; }
+  .pr-stamp {
+    position: absolute; top: 18px; z-index: 2; padding: 4px 10px; border: 2px solid; border-radius: 10px;
+    font-size: 15px; font-weight: 700; letter-spacing: .04em; opacity: 0; pointer-events: none;
+  }
+  .pr-stamp-no { left: 16px; color: #e5484d; transform: rotate(-8deg); }
+  .pr-stamp-yes { right: 16px; color: #30a46c; transform: rotate(8deg); }
+  .pr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pr-btn {
+    height: 52px; border: 0; border-radius: 14px; font: inherit; font-weight: 650; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .pr-btn:active { transform: scale(.97); }
+  .pr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pr-no { background: rgba(229, 72, 77, .14); color: #e5484d; }
+  .pr-yes { background: rgba(48, 164, 108, .16); color: #30a46c; }
+  .pr-done { padding: 40px 12px 8px; text-align: center; }
+  .pr-done h2 { margin: 14px 0 6px; font-size: 24px; }
+  .pr-done p { margin: 4px 0; color: var(--hint); }
+  .pr-done .pr-stat { color: var(--text); font-size: 17px; }
+  .pr-done .dict-practice { margin-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { .pr-inner { transition: none; } .pr-card.is-anim { transition: none; } }
+
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -196,6 +243,7 @@
     document.querySelectorAll('.tabbar button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.tab === id); });
     window.scrollTo(0, 0);
     updateBackButton();
+    if (window.syncSwipes) window.syncSwipes();
   }
   document.querySelector('.tabbar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]');
@@ -347,16 +395,187 @@
       home += '</div></div>';
     });
     home += '</div></section>';
-    dict.innerHTML = home + pages + '<div class="dict-toast" id="dict-toast" role="status"></div>';
+    var practiceScreen = '<section class="dict-screen" id="dict-practice">' +
+      '<button class="dict-back" data-back>‹ Назад</button>' +
+      '<h1 class="dict-title">Практика</h1>' +
+      '<div class="pr-meta"><span id="pr-source"></span><span id="pr-count"></span></div>' +
+      '<div class="pr-progress"><i id="pr-bar"></i></div>' +
+      '<div class="pr-stage" id="pr-stage"></div>' +
+      '<div class="pr-actions" id="pr-actions">' +
+        '<button class="pr-btn pr-no" data-pr="unknown">← Не знаю</button>' +
+        '<button class="pr-btn pr-yes" data-pr="know">Знаю →</button>' +
+      '</div></section>';
+    dict.innerHTML = home + pages + practiceScreen + '<div class="dict-toast" id="dict-toast" role="status"></div>';
   }
   render();
   renderWords();
+
+
+  // --- Практика: карточки ---
+  var practice = null;   // текущая сессия: { source, deck, idx, known, unknown, handled, busy, drag }
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stageEl = document.getElementById('pr-stage');
+
+  function startPractice(sourceId) {
+    var deck = sourceId === 'dict-all'
+      ? saved.map(function (id) { return WORD_BY_ID[id]; })
+      : WORDS.filter(function (w) { return w.cat === sourceId; });
+    if (!deck.length) {
+      toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
+      return;
+    }
+    practice = {
+      source: sourceId, deck: deck.slice(),          // колода фиксируется на старте
+      idx: 0, known: [], unknown: [], handled: {}, busy: false, drag: null
+    };
+    document.getElementById('pr-source').textContent = sourceId === 'dict-all' ? 'Все термины' : deck[0].category;
+    renderPractice();
+    dictGo('dict-practice');
+  }
+
+  function renderPractice() {
+    var p = practice; if (!p) return;
+    var total = p.deck.length;
+    document.getElementById('pr-bar').style.width = (p.idx / total * 100) + '%';
+    if (p.idx >= total) {                            // конец первого круга
+      document.getElementById('pr-count').textContent = total + ' из ' + total;
+      document.getElementById('pr-actions').style.display = 'none';
+      stageEl.style.height = 'auto';
+      stageEl.innerHTML = '<div class="pr-done">' +
+        '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#30a46c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>' +
+        '<h2>Первый круг завершён</h2>' +
+        '<p class="pr-stat">Знаю: ' + p.known.length + ' · Не знаю: ' + p.unknown.length + '</p>' +
+        '<p>Слова, которые вы не знали, добавлены в личный словарь.</p>' +
+        '<button class="dict-practice" data-back>Готово</button></div>';
+      return;
+    }
+    var w = p.deck[p.idx];
+    document.getElementById('pr-count').textContent = (p.idx + 1) + ' из ' + total;
+    document.getElementById('pr-actions').style.display = '';
+    stageEl.style.height = '';
+    stageEl.innerHTML =
+      (p.idx < total - 1 ? '<div class="pr-under"></div>' : '') +
+      '<div class="pr-card" id="pr-card" role="button" tabindex="0" aria-pressed="false" aria-label="Карточка: ' + esc(w.en) + '. Нажмите, чтобы перевернуть">' +
+        '<div class="pr-stamp pr-stamp-no">НЕ ЗНАЮ</div><div class="pr-stamp pr-stamp-yes">ЗНАЮ</div>' +
+        '<div class="pr-inner">' +
+          '<div class="pr-face pr-face-front"><div class="pr-word">' + esc(w.en) + '</div><div class="pr-pron">[' + esc(w.pron) + ']</div>' +
+            '<div class="pr-ex">' + esc(w.ex) + '</div><div class="pr-tip">Нажмите, чтобы перевернуть</div></div>' +
+          '<div class="pr-face pr-face-back"><div class="pr-tr">' + esc(w.ru) + '</div><div class="pr-extr">' + esc(w.exRu) + '</div></div>' +
+        '</div></div>';
+  }
+
+  function flipCard() {
+    var p = practice, card = document.getElementById('pr-card');
+    if (!p || p.busy || !card) return;
+    var on = card.classList.toggle('is-flipped');
+    card.setAttribute('aria-pressed', on);
+  }
+
+  function setDrag(card, dx) {
+    var thr = dragThreshold(card);
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 18) + 'deg)';
+    var k = Math.min(1, Math.abs(dx) / thr);
+    card.querySelector('.pr-stamp-yes').style.opacity = dx > 0 ? k : 0;
+    card.querySelector('.pr-stamp-no').style.opacity = dx < 0 ? k : 0;
+  }
+  function dragThreshold(card) { return Math.max(80, card.offsetWidth * 0.28); }
+
+  function snapBack(card) {
+    card.classList.add('is-anim');
+    card.style.transform = '';
+    card.querySelectorAll('.pr-stamp').forEach(function (st) { st.style.opacity = 0; });
+    setTimeout(function () { card.classList.remove('is-anim'); }, 240);
+  }
+
+  // Единственное место, где карточка получает ответ. Защита от двойной обработки: busy + handled.
+  function answer(kind) {
+    var p = practice;
+    if (!p || p.busy || p.idx >= p.deck.length) return;
+    var w = p.deck[p.idx];
+    if (p.handled[w.id]) return;
+    p.busy = true;
+    p.handled[w.id] = kind;
+    if (kind === 'know') {
+      p.known.push(w.id);                            // из личного словаря ничего не удаляем
+    } else {
+      p.unknown.push(w.id);
+      if (saved.indexOf(w.id) === -1) { saved.push(w.id); persist(); renderWords(); }   // без дублей
+    }
+    try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
+    var card = document.getElementById('pr-card');
+    if (card) {
+      var dir = kind === 'know' ? 1 : -1;
+      card.classList.add('is-anim');
+      card.style.transform = 'translateX(' + (dir * window.innerWidth * 1.2) + 'px) rotate(' + (dir * 18) + 'deg)';
+      card.style.opacity = 0;
+      card.querySelector(kind === 'know' ? '.pr-stamp-yes' : '.pr-stamp-no').style.opacity = 1;
+    }
+    setTimeout(function () {
+      p.idx++; p.busy = false;
+      if (practice === p) renderPractice();
+    }, REDUCED ? 0 : 230);
+  }
+
+  // Жесты: короткое касание — переворот, горизонтальное движение — свайп
+  stageEl.addEventListener('pointerdown', function (e) {
+    var p = practice, card = e.target.closest('.pr-card');
+    if (!p || p.busy || !card || p.drag) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    p.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, horiz: false, vert: false, card: card };
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stageEl.addEventListener('pointermove', function (e) {
+    var p = practice, d = p && p.drag;
+    if (!d || e.pointerId !== d.id) return;
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.horiz && !d.vert) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) d.horiz = true;
+      else if (Math.abs(dy) > 8) d.vert = true;
+    }
+    if (d.horiz) { d.dx = dx; setDrag(d.card, dx); }
+  });
+  function endDrag(e, cancelled) {
+    var p = practice, d = p && p.drag;
+    if (!d || e.pointerId !== d.id) return;
+    p.drag = null;
+    try { d.card.releasePointerCapture(e.pointerId); } catch (err) {}
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (cancelled) { if (d.horiz) snapBack(d.card); return; }
+    if (d.horiz) {
+      var v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t);          // px/мс — быстрый «бросок»
+      if (Math.abs(d.dx) > dragThreshold(d.card) || (Math.abs(d.dx) > 40 && v > 0.6)) answer(d.dx > 0 ? 'know' : 'unknown');
+      else snapBack(d.card);
+    } else if (!d.vert && Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+      flipCard();
+    }
+  }
+  stageEl.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  stageEl.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
+  // Клавиатура (для компьютера): пробел/Enter — перевернуть, ← и → — ответ
+  document.addEventListener('keydown', function (e) {
+    if (currentTab !== 'tab-dictionary' || dictStack[dictStack.length - 1] !== 'dict-practice') return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); answer('know'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); answer('unknown'); }
+    else if ((e.key === ' ' || e.key === 'Enter') && e.target.id === 'pr-card') { e.preventDefault(); flipCard(); }
+  });
 
   function dictShow(id) {
     dict.querySelectorAll('.dict-screen').forEach(function (s) { s.classList.toggle('is-active', s.id === id); });
     window.scrollTo(0, 0);
     updateBackButton();
+    syncSwipes();
   }
+  // Во время практики отключаем закрытие приложения вертикальным свайпом Telegram
+  function syncSwipes() {
+    if (!tg) return;
+    var inPractice = currentTab === 'tab-dictionary' && dictStack[dictStack.length - 1] === 'dict-practice';
+    try {
+      if (inPractice) { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }
+      else if (tg.enableVerticalSwipes) tg.enableVerticalSwipes();
+    } catch (e) {}
+  }
+  window.syncSwipes = syncSwipes;
   function dictGo(id) { dictStack.push(id); dictShow(id); }
   function dictBack() { if (dictStack.length > 1) { dictStack.pop(); dictShow(dictStack[dictStack.length - 1]); } }
 
@@ -366,7 +585,12 @@
     var to = e.target.closest('[data-go]');
     if (to) return dictGo(to.getAttribute('data-go'));
     if (e.target.closest('[data-back]')) return dictBack();
-    if (e.target.closest('[data-practice]')) toast('Практика появится позже');
+    var pr = e.target.closest('[data-pr]');
+    if (pr) return answer(pr.getAttribute('data-pr'));
+    if (e.target.closest('[data-practice]')) {
+      var sec = e.target.closest('.dict-screen');
+      startPractice(sec.id);
+    }
   });
   if (tg && tg.BackButton) tg.BackButton.onClick(dictBack);
 
