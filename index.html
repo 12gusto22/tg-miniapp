@@ -167,6 +167,10 @@
   .pr-done p { margin: 4px 0; color: var(--hint); }
   .pr-done .pr-stat { color: var(--text); font-size: 17px; }
   .pr-done .dict-practice { margin-top: 24px; }
+  .pr-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+  .pr-restart { background: var(--accent); color: var(--accent-text); }
+  .pr-exit { background: var(--bg2); color: var(--text); }
+  .pr-done .pr-stat-line { margin: 2px 0; font-size: 15px; color: var(--text); }
   @media (prefers-reduced-motion: reduce) { .pr-inner { transition: none; } .pr-card.is-anim { transition: none; } }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -416,6 +420,20 @@
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var stageEl = document.getElementById('pr-stage');
 
+  function newPractice(sourceId, deck) {
+    return {
+      source: sourceId,
+      deck: deck,                 // исходный набор слов: не меняется до конца практики, нужен для «Заново»
+      round: 1,                   // 1 или 2; третьего круга не бывает
+      cards: deck.slice(),        // карточки текущего круга
+      idx: 0,
+      known: [],                  // «Знаю» в первом круге
+      unknown: [],                // «Не знаю» в первом круге — без дублей, это колода второго круга
+      known2: [], unknown2: [],   // результаты второго круга
+      handled: {}, busy: false, drag: null, finished: false
+    };
+  }
+
   function startPractice(sourceId) {
     var deck = sourceId === 'dict-all'
       ? saved.map(function (id) { return WORD_BY_ID[id]; })
@@ -424,32 +442,50 @@
       toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
       return;
     }
-    practice = {
-      source: sourceId, deck: deck.slice(),          // колода фиксируется на старте
-      idx: 0, known: [], unknown: [], handled: {}, busy: false, drag: null
-    };
-    document.getElementById('pr-source').textContent = sourceId === 'dict-all' ? 'Все термины' : deck[0].category;
+    practice = newPractice(sourceId, deck.slice());     // каждый запуск — чистая сессия
     renderPractice();
     dictGo('dict-practice');
   }
 
+  // «Заново»: та же практика с исходным набором слов, результаты предыдущего занятия сбрасываются
+  function restartPractice() {
+    var p = practice;
+    if (!p || p.busy) return;
+    practice = newPractice(p.source, p.deck.slice());
+    renderPractice();
+    window.scrollTo(0, 0);
+  }
+
+  function finishHtml(p) {
+    var total = p.deck.length, allKnown = p.unknown.length === 0;
+    var lines = allKnown
+      ? '<p class="pr-stat">Знаю: ' + total + ' из ' + total + '</p>'
+      : '<p class="pr-stat-line">Круг 1: знаю ' + p.known.length + ' · не знаю ' + p.unknown.length + '</p>' +
+        '<p class="pr-stat-line">Круг 2: вспомнили ' + p.known2.length + ' · ещё не знаю ' + p.unknown2.length + '</p>' +
+        '<p>Слова, которые вы не знали, добавлены в личный словарь.</p>';
+    return '<div class="pr-done">' +
+      '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#30a46c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>' +
+      '<h2>' + (allKnown ? 'Отлично! Все слова известны' : 'Практика завершена') + '</h2>' + lines +
+      '<div class="pr-done-actions">' +
+        '<button class="pr-btn pr-restart" data-pr-restart>Заново</button>' +
+        '<button class="pr-btn pr-exit" data-back>Выйти</button>' +
+      '</div></div>';
+  }
+
   function renderPractice() {
     var p = practice; if (!p) return;
-    var total = p.deck.length;
-    document.getElementById('pr-bar').style.width = (p.idx / total * 100) + '%';
-    if (p.idx >= total) {                            // конец первого круга
-      document.getElementById('pr-count').textContent = total + ' из ' + total;
+    var total = p.cards.length;
+    var srcName = p.source === 'dict-all' ? 'Все термины' : p.deck[0].category;
+    document.getElementById('pr-source').textContent = srcName + (p.finished ? '' : ' · Круг ' + p.round + ' из 2');
+    document.getElementById('pr-bar').style.width = (p.finished ? 100 : p.idx / total * 100) + '%';
+    if (p.finished) {
+      document.getElementById('pr-count').textContent = 'Готово';
       document.getElementById('pr-actions').style.display = 'none';
       stageEl.style.height = 'auto';
-      stageEl.innerHTML = '<div class="pr-done">' +
-        '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#30a46c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>' +
-        '<h2>Первый круг завершён</h2>' +
-        '<p class="pr-stat">Знаю: ' + p.known.length + ' · Не знаю: ' + p.unknown.length + '</p>' +
-        '<p>Слова, которые вы не знали, добавлены в личный словарь.</p>' +
-        '<button class="dict-practice" data-back>Готово</button></div>';
+      stageEl.innerHTML = finishHtml(p);
       return;
     }
-    var w = p.deck[p.idx];
+    var w = p.cards[p.idx];
     document.getElementById('pr-count').textContent = (p.idx + 1) + ' из ' + total;
     document.getElementById('pr-actions').style.display = '';
     stageEl.style.height = '';
@@ -462,6 +498,20 @@
             '<div class="pr-ex">' + esc(w.ex) + '</div><div class="pr-tip">Нажмите, чтобы перевернуть</div></div>' +
           '<div class="pr-face pr-face-back"><div class="pr-tr">' + esc(w.ru) + '</div><div class="pr-extr">' + esc(w.exRu) + '</div></div>' +
         '</div></div>';
+  }
+
+  // Что делать после ответа на последнюю карточку круга
+  function nextStep(p) {
+    if (p.idx < p.cards.length) return;
+    if (p.round === 1 && p.unknown.length > 0) {          // второй круг запускается сам, только с неизвестными словами
+      p.round = 2;
+      p.cards = p.unknown.map(function (id) { return WORD_BY_ID[id]; });
+      p.idx = 0; p.handled = {};
+      toast('Второй круг: повторяем слова, которые вы не знали');
+    } else {
+      p.finished = true;                                   // после второго круга (или если всё известно) — конец
+      var tt = document.getElementById('dict-toast'); if (tt) tt.classList.remove('is-on');
+    }
   }
 
   function flipCard() {
@@ -490,17 +540,21 @@
   // Единственное место, где карточка получает ответ. Защита от двойной обработки: busy + handled.
   function answer(kind) {
     var p = practice;
-    if (!p || p.busy || p.idx >= p.deck.length) return;
-    var w = p.deck[p.idx];
+    if (!p || p.busy || p.finished || p.idx >= p.cards.length) return;
+    var w = p.cards[p.idx];
     if (p.handled[w.id]) return;
     p.busy = true;
     p.handled[w.id] = kind;
-    if (kind === 'know') {
-      p.known.push(w.id);                            // из личного словаря ничего не удаляем
+    if (p.round === 1) {
+      if (kind === 'know') {
+        p.known.push(w.id);                                // из личного словаря ничего не удаляем
+      } else if (p.unknown.indexOf(w.id) === -1) {         // без дублей в списке неизвестных
+        p.unknown.push(w.id);
+      }
     } else {
-      p.unknown.push(w.id);
-      if (saved.indexOf(w.id) === -1) { saved.push(w.id); persist(); renderWords(); }   // без дублей
+      (kind === 'know' ? p.known2 : p.unknown2).push(w.id);
     }
+    if (kind === 'unknown' && saved.indexOf(w.id) === -1) { saved.push(w.id); persist(); renderWords(); }   // без дублей в личном словаре
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
     var card = document.getElementById('pr-card');
     if (card) {
@@ -512,6 +566,7 @@
     }
     setTimeout(function () {
       p.idx++; p.busy = false;
+      nextStep(p);
       if (practice === p) renderPractice();
     }, REDUCED ? 0 : 230);
   }
@@ -585,6 +640,7 @@
     var to = e.target.closest('[data-go]');
     if (to) return dictGo(to.getAttribute('data-go'));
     if (e.target.closest('[data-back]')) return dictBack();
+    if (e.target.closest('[data-pr-restart]')) return restartPractice();
     var pr = e.target.closest('[data-pr]');
     if (pr) return answer(pr.getAttribute('data-pr'));
     if (e.target.closest('[data-practice]')) {
