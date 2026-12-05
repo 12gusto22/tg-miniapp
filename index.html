@@ -168,7 +168,10 @@
   .pr-done .pr-stat { color: var(--text); font-size: 17px; }
   .pr-done .dict-practice { margin-top: 24px; }
   .pr-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
-  .pr-restart { background: var(--accent); color: var(--accent-text); }
+  .pr-primary { background: var(--accent); color: var(--accent-text); }
+  .pr-done-actions.single { grid-template-columns: 1fr; }
+  .pr-learned-head { margin: 28px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--hint); }
+  .pr-done .pr-note { margin: 10px 0 0; font-size: 16px; color: var(--text); }
   .pr-exit { background: var(--bg2); color: var(--text); }
   .pr-done .pr-stat-line { margin: 2px 0; font-size: 15px; color: var(--text); }
   /* ===== Озвучка ===== */
@@ -443,6 +446,8 @@
     });
     var sub = document.getElementById('dict-all-sub');
     if (sub) sub.textContent = saved.length ? 'Слов в словаре: ' + saved.length : 'Ваши слова одним списком';
+    var learned = document.getElementById('pr-learned');          // список на экране «Так держать!» — тот же компонент
+    if (learned && practice && practice.stage === 'done') learned.innerHTML = learnedList(practice);
     Speech.mark();
   }
 
@@ -516,17 +521,20 @@
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var stageEl = document.getElementById('pr-stage');
 
+  var GROUP_SIZE = 7;
+  var STAGE_LABEL = { study: 'Изучение', hard: 'Сложные слова', recall: 'Вспомнить' };
+
+  // Практика идёт группами по 7 слов. Каждая группа проходит этапы один раз:
+  // study (изучение) → [intro-hard → hard] (только если были «Не знаю») → intro-recall → recall (с русского) → done
   function newPractice(sourceId, deck) {
+    var groups = [];
+    for (var i = 0; i < deck.length; i += GROUP_SIZE) groups.push(deck.slice(i, i + GROUP_SIZE));   // последовательные группы без пересечений
     return {
-      source: sourceId,
-      deck: deck,                 // исходный набор слов: не меняется до конца практики, нужен для «Заново»
-      round: 1,                   // 1 или 2; третьего круга не бывает
-      cards: deck.slice(),        // карточки текущего круга
-      idx: 0,
-      known: [],                  // «Знаю» в первом круге
-      unknown: [],                // «Не знаю» в первом круге — без дублей, это колода второго круга
-      known2: [], unknown2: [],   // результаты второго круга
-      handled: {}, busy: false, drag: null, finished: false
+      source: sourceId, deck: deck, groups: groups,
+      g: 0, group: groups[0],          // текущая группа
+      stage: 'study', cards: groups[0].slice(), idx: 0,
+      unknown: [],                     // «Не знаю» на первом этапе текущей группы (без дублей)
+      handled: {}, busy: false, drag: null
     };
   }
 
@@ -538,86 +546,113 @@
       toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
       return;
     }
-    practice = newPractice(sourceId, deck.slice());     // каждый запуск — чистая сессия
+    practice = newPractice(sourceId, deck.slice());     // каждый запуск — чистая сессия с первой группы
     dictGo('dict-practice');
     renderPractice();
   }
 
-  // «Заново»: та же практика с исходным набором слов, результаты предыдущего занятия сбрасываются
-  function restartPractice() {
+  // Кнопка «Начать» на промежуточных окнах
+  function startStage() {
     var p = practice;
     if (!p || p.busy) return;
-    practice = newPractice(p.source, p.deck.slice());
+    if (p.stage === 'intro-hard') {
+      p.stage = 'hard';                                   // только слова, отмеченные «Не знаю» (в порядке группы)
+      p.cards = p.group.filter(function (w) { return p.unknown.indexOf(w.id) !== -1; });
+    } else if (p.stage === 'intro-recall') {
+      p.stage = 'recall';                                 // все слова группы, с русской стороны
+      p.cards = p.group.slice();
+    } else return;
+    p.idx = 0; p.handled = {};
+    renderPractice();
+  }
+
+  // Кнопка «Следующие карточки»: новая группа, новый цикл с первого этапа
+  function nextGroup() {
+    var p = practice;
+    if (!p || p.busy || p.stage !== 'done' || p.g >= p.groups.length - 1) return;
+    p.g++; p.group = p.groups[p.g];
+    p.stage = 'study'; p.cards = p.group.slice(); p.idx = 0; p.unknown = []; p.handled = {};
     renderPractice();
     window.scrollTo(0, 0);
   }
 
-  function finishHtml(p) {
-    var total = p.deck.length, allKnown = p.unknown.length === 0;
-    var lines = allKnown
-      ? '<p class="pr-stat">Знаю: ' + total + ' из ' + total + '</p>'
-      : '<p class="pr-stat-line">Круг 1: знаю ' + p.known.length + ' · не знаю ' + p.unknown.length + '</p>' +
-        '<p class="pr-stat-line">Круг 2: вспомнили ' + p.known2.length + ' · ещё не знаю ' + p.unknown2.length + '</p>' +
-        '<p>Слова, которые вы не знали, добавлены в личный словарь.</p>';
+  function introHtml(p) {
+    var hard = p.stage === 'intro-hard';
+    return '<div class="pr-done">' +
+      '<h2>' + (hard ? 'Снова повторите сложные слова' : 'Вспомните слова на английском') + '</h2>' +
+      '<p>' + (hard ? 'Практикуйтесь со словами, которые вы отметили как «Не знаю».'
+                    : 'Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.') + '</p>' +
+      '<div class="pr-done-actions single"><button class="pr-btn pr-primary" data-pr-start>Начать</button></div></div>';
+  }
+
+  function learnedList(p) { return '<ul>' + p.group.map(wordRow).join('') + '</ul>'; }
+
+  function doneHtml(p) {
+    var last = p.g >= p.groups.length - 1;
+    var left = last ? 0 : Math.min(GROUP_SIZE, p.deck.length - (p.g + 1) * GROUP_SIZE);
     return '<div class="pr-done">' +
       '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#30a46c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>' +
-      '<h2>' + (allKnown ? 'Отлично! Все слова известны' : 'Практика завершена') + '</h2>' + lines +
-      '<div class="pr-done-actions">' +
-        '<button class="pr-btn pr-restart" data-pr-restart>Заново</button>' +
+      '<h2>Так держать!</h2>' +
+      (last ? '<p class="pr-note">Раздел пройден: вы изучили все слова. Следующих карточек нет.</p>' : '') +
+      '<div class="pr-done-actions' + (last ? ' single' : '') + '">' +
+        (last ? '' : '<button class="pr-btn pr-primary" data-pr-next>Следующие карточки: ' + left + '</button>') +
         '<button class="pr-btn pr-exit" data-back>Выйти</button>' +
-      '</div></div>';
+      '</div></div>' +
+      '<div class="pr-learned-head">ПРОЙДЕННЫЕ СЛОВА</div>' +
+      '<div class="dict-list" id="pr-learned">' + learnedList(p) + '</div>';
   }
 
   function renderPractice() {
     var p = practice; if (!p) return;
-    var total = p.cards.length;
     var srcName = p.source === 'dict-all' ? 'Все термины' : p.deck[0].category;
-    document.getElementById('pr-source').textContent = srcName + (p.finished ? '' : ' · Круг ' + p.round + ' из 2');
-    document.getElementById('pr-bar').style.width = (p.finished ? 100 : p.idx / total * 100) + '%';
-    if (p.finished) {
-      document.getElementById('pr-count').textContent = 'Готово';
+    document.getElementById('pr-source').textContent = srcName + (p.groups.length > 1 ? ' · Группа ' + (p.g + 1) + ' из ' + p.groups.length : '');
+    var isCards = p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall';
+    if (!isCards) {                                      // промежуточные окна и экран «Так держать!»
+      document.getElementById('pr-count').textContent = '';
+      document.getElementById('pr-bar').style.width = '100%';
       document.getElementById('pr-actions').style.display = 'none';
       stageEl.style.height = 'auto';
-      stageEl.innerHTML = finishHtml(p);
+      stageEl.innerHTML = p.stage === 'done' ? doneHtml(p) : introHtml(p);
       Speech.stop();
+      Speech.mark();
       return;
     }
-    var w = p.cards[p.idx];
-    document.getElementById('pr-count').textContent = (p.idx + 1) + ' из ' + total;
+    var total = p.cards.length, w = p.cards[p.idx], recall = p.stage === 'recall';
+    document.getElementById('pr-count').textContent = STAGE_LABEL[p.stage] + ' · ' + (p.idx + 1) + ' из ' + total;
+    document.getElementById('pr-bar').style.width = (p.idx / total * 100) + '%';
     document.getElementById('pr-actions').style.display = '';
     stageEl.style.height = '';
+    var spk = '<button class="pr-speak" data-speak="' + esc(w.id) + '" aria-label="Прослушать слово: ' + esc(w.en) + '">' + ICON_SPK + '</button>';
+    var front = recall
+      ? '<div class="pr-face pr-face-front"><div class="pr-tr">' + esc(w.ru) + '</div><div class="pr-tip">Вспомните слово по-английски и нажмите, чтобы проверить</div></div>'
+      : '<div class="pr-face pr-face-front"><div class="pr-word">' + esc(w.en) + '</div><div class="pr-pron">[' + esc(w.pron) + ']</div>' + spk +
+        '<div class="pr-ex">' + esc(w.ex) + '</div><div class="pr-tip">Нажмите, чтобы перевернуть</div></div>';
+    var back = recall
+      ? '<div class="pr-face pr-face-back"><div class="pr-word">' + esc(w.en) + '</div><div class="pr-pron">[' + esc(w.pron) + ']</div>' + spk +
+        '<div class="pr-ex">' + esc(w.ex) + '</div></div>'
+      : '<div class="pr-face pr-face-back"><div class="pr-tr">' + esc(w.ru) + '</div><div class="pr-extr">' + esc(w.exRu) + '</div></div>';
     stageEl.innerHTML =
       (p.idx < total - 1 ? '<div class="pr-under"></div>' : '') +
-      '<div class="pr-card" id="pr-card" role="button" tabindex="0" aria-pressed="false" aria-label="Карточка: ' + esc(w.en) + '. Нажмите, чтобы перевернуть">' +
+      '<div class="pr-card" id="pr-card" role="button" tabindex="0" aria-pressed="false" aria-label="Карточка: ' + esc(recall ? w.ru : w.en) + '. Нажмите, чтобы перевернуть">' +
         '<div class="pr-stamp pr-stamp-no">НЕ ЗНАЮ</div><div class="pr-stamp pr-stamp-yes">ЗНАЮ</div>' +
-        '<div class="pr-inner">' +
-          '<div class="pr-face pr-face-front"><div class="pr-word">' + esc(w.en) + '</div><div class="pr-pron">[' + esc(w.pron) + ']</div>' +
-            '<button class="pr-speak" data-speak="' + esc(w.id) + '" aria-label="Прослушать слово: ' + esc(w.en) + '">' + ICON_SPK + '</button>' +
-            '<div class="pr-ex">' + esc(w.ex) + '</div><div class="pr-tip">Нажмите, чтобы перевернуть</div></div>' +
-          '<div class="pr-face pr-face-back"><div class="pr-tr">' + esc(w.ru) + '</div><div class="pr-extr">' + esc(w.exRu) + '</div></div>' +
-        '</div></div>';
-    // Автозвук — один раз на каждое появление карточки (круг + позиция + слово); обычная перерисовка его не повторяет
-    var key = p.round + ':' + p.idx + ':' + w.id;
+        '<div class="pr-inner">' + front + back + '</div></div>';
+    // Автозвук — один раз на появление карточки с английской стороны. В обратном повторении звук не включаем сам:
+    // он подсказал бы ответ; слово можно прослушать кнопкой после переворота.
+    var key = p.g + ':' + p.stage + ':' + p.idx + ':' + w.id;
     if (p.spoken !== key) {
       p.spoken = key;
-      if (practiceVisible()) Speech.play(w.en, { key: w.id, auto: true });
+      if (!recall && practiceVisible()) Speech.play(w.en, { key: w.id, auto: true });
     }
     Speech.mark();
   }
   function practiceVisible() { return currentTab === 'tab-dictionary' && dictStack[dictStack.length - 1] === 'dict-practice'; }
 
-  // Что делать после ответа на последнюю карточку круга
+  // Что показать после ответа на последнюю карточку этапа
   function nextStep(p) {
     if (p.idx < p.cards.length) return;
-    if (p.round === 1 && p.unknown.length > 0) {          // второй круг запускается сам, только с неизвестными словами
-      p.round = 2;
-      p.cards = p.unknown.map(function (id) { return WORD_BY_ID[id]; });
-      p.idx = 0; p.handled = {};
-      toast('Второй круг: повторяем слова, которые вы не знали');
-    } else {
-      p.finished = true;                                   // после второго круга (или если всё известно) — конец
-      var tt = document.getElementById('dict-toast'); if (tt) tt.classList.remove('is-on');
-    }
+    if (p.stage === 'study') p.stage = p.unknown.length ? 'intro-hard' : 'intro-recall';
+    else if (p.stage === 'hard') p.stage = 'intro-recall';
+    else if (p.stage === 'recall') p.stage = 'done';
   }
 
   function flipCard() {
@@ -646,21 +681,15 @@
   // Единственное место, где карточка получает ответ. Защита от двойной обработки: busy + handled.
   function answer(kind) {
     var p = practice;
-    if (!p || p.busy || p.finished || p.idx >= p.cards.length) return;
+    if (!p || p.busy || !(p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall') || p.idx >= p.cards.length) return;
     var w = p.cards[p.idx];
     if (p.handled[w.id]) return;
     p.busy = true;
     p.handled[w.id] = kind;
-    if (p.round === 1) {
-      if (kind === 'know') {
-        p.known.push(w.id);                                // из личного словаря ничего не удаляем
-      } else if (p.unknown.indexOf(w.id) === -1) {         // без дублей в списке неизвестных
-        p.unknown.push(w.id);
-      }
-    } else {
-      (kind === 'know' ? p.known2 : p.unknown2).push(w.id);
-    }
-    if (kind === 'unknown' && saved.indexOf(w.id) === -1) { saved.push(w.id); persist(); renderWords(); }   // без дублей в личном словаре
+    // Ошибка — только «Не знаю» на первом этапе группы; на повторениях ничего не зацикливается
+    if (p.stage === 'study' && kind === 'unknown' && p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
+    // Личный словарь: «Не знаю» добавляет слово (без дублей), «Знаю» ничего не удаляет
+    if (kind === 'unknown' && saved.indexOf(w.id) === -1) { saved.push(w.id); persist(); renderWords(); }
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
     var card = document.getElementById('pr-card');
     if (card) {
@@ -755,7 +784,8 @@
     var to = e.target.closest('[data-go]');
     if (to) return dictGo(to.getAttribute('data-go'));
     if (e.target.closest('[data-back]')) return dictBack();
-    if (e.target.closest('[data-pr-restart]')) return restartPractice();
+    if (e.target.closest('[data-pr-start]')) return startStage();
+    if (e.target.closest('[data-pr-next]')) return nextGroup();
     var pr = e.target.closest('[data-pr]');
     if (pr) return answer(pr.getAttribute('data-pr'));
     if (e.target.closest('[data-practice]')) {
