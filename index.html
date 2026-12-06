@@ -60,7 +60,7 @@
   .dict-title { margin: 0 0 20px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 
   .dict-all {
-    display: flex; flex-direction: column; justify-content: space-between; width: 100%; min-height: 128px;
+    display: flex; flex-direction: column; justify-content: space-between; width: 100%; min-height: 192px;
     padding: 16px; border: 0; border-radius: 18px; text-align: left;
     background: var(--accent); color: var(--accent-text); font: inherit; cursor: pointer;
   }
@@ -74,19 +74,27 @@
   .dict-study-head { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--hint); }
   .dict-group { margin-top: 14px; }
   .dict-group-title { margin: 0 0 10px; font-size: 19px; font-weight: 650; }
-  .dict-folders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* Горизонтальная лента: видны две плитки и край третьей — понятно, что можно листать вправо */
+  .dict-folders {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin: 0 -16px; padding: 0 16px 4px; overflow-x: auto;
+    scroll-snap-type: x mandatory; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .dict-folders::-webkit-scrollbar { display: none; }
+  .dict-folders::after { content: ''; flex: 0 0 6px; }
   .dict-folder {
     display: flex; width: 100%; padding: 14px; border: 0; border-radius: 18px; text-align: left;
     background: var(--bg2); color: var(--text); font: inherit; cursor: pointer;
   }
-  .dict-tile { aspect-ratio: 1 / 1; flex-direction: column; justify-content: space-between; align-items: flex-start; min-width: 0; }
-  .dict-tile-ico { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--tile, var(--accent)); }
+  .dict-tile { flex: 0 0 min(calc((100% - 48px) / 2), 190px); width: auto; aspect-ratio: 1 / 1; padding: 12px; scroll-snap-align: start; flex-direction: column; justify-content: space-between; align-items: flex-start; min-width: 0; }
+  .dict-tile-ico { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: var(--tile, var(--accent)); }
   .dict-tile-ico::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: .14; }
-  .dict-tile-ico svg { position: relative; width: 28px; height: 28px; }
+  .dict-tile-ico svg { position: relative; width: 25px; height: 25px; }
   .dict-tile-text { display: block; max-width: 100%; }
   .dict-folder:active, .dict-all:active { transform: scale(.985); }
   .dict-folder:focus-visible, .dict-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .dict-folder-name { display: block; font-weight: 650; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+  .dict-folder-name { display: block; font-weight: 650; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
   .dict-folder-level { display: block; margin-top: 3px; font-size: 13px; color: var(--hint); }
 
   .dict-empty { margin-top: 48px; text-align: center; color: var(--hint); }
@@ -101,15 +109,27 @@
   .dict-words strong { display: block; color: var(--text); font-size: 17px; }
   .dict-words p { margin: 6px 0 0; font-size: 14px; }
   .dict-practice {
-    display: block; width: 100%; margin-top: 16px; padding: 15px; border: 0; border-radius: 14px;
+    display: block; width: 100%; height: 52px; margin-top: 16px; padding: 0 15px; border: 0; border-radius: 14px;
     background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer;
   }
-  /* Закреплённая панель с кнопкой: остаётся под верхней системной зоной, слова прокручиваются под ней */
-  .dict-practice-bar {
-    position: sticky; top: var(--top-inset); z-index: 5;
-    margin: 0 -16px 8px; padding: 6px 16px 10px; background: var(--bg);
-  }
+  /* «Практика»: при открытии раздела — вверху под заголовком; когда список начинают листать — закреплена внизу над меню.
+     Обёртка сохраняет высоту, поэтому список не «прыгает» при смене положения. */
+  .dict-practice-bar { height: 52px; margin: 0 0 14px; }
   .dict-practice-bar .dict-practice { margin-top: 0; }
+  .dict-practice-bar.is-docked .dict-practice {
+    position: fixed; z-index: 7; left: 0; right: 0; margin: 0 auto;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px);
+    width: calc(100% - 32px); max-width: 528px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .22); animation: dockIn .2s ease-out;
+  }
+  .dict-practice-bar.is-docked::after {              /* мягкая подложка, чтобы слова не сливались с кнопкой */
+    content: ''; position: fixed; z-index: 6; left: 0; right: 0; pointer-events: none;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); height: 84px;
+    background: linear-gradient(to bottom, transparent, var(--bg) 70%);
+  }
+  .dict-screen.has-practice { padding-bottom: 96px; }
+  @keyframes dockIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .dict-practice-bar.is-docked .dict-practice { animation: none; } }
   .dict-practice:active { transform: scale(.985); }
   .dict-practice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dict-toast {
@@ -312,6 +332,8 @@
     clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 4V3.2c0-.4.3-.7.7-.7h4.6c.4 0 .7.3.7.7V4"/><path d="m8.8 13 2.2 2.2 4.2-4.4"/></svg>'
   };
   var ICON_BOOKMARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var ICON_HARD = '<svg viewBox="0 0 64 64"><g transform="rotate(-35 32 35)"><rect x="19" y="31" width="26" height="7" rx="3.5" fill="#9aa8bd"/><rect x="10" y="21" width="10" height="27" rx="4" fill="#ef6a4c"/><rect x="44" y="21" width="10" height="27" rx="4" fill="#ef6a4c"/><rect x="17" y="24" width="7" height="21" rx="3" fill="#f6b73c"/><rect x="40" y="24" width="7" height="21" rx="3" fill="#f6b73c"/><rect x="12" y="24" width="2.4" height="12" rx="1.2" fill="#fff" opacity=".4"/><rect x="49.6" y="24" width="2.4" height="12" rx="1.2" fill="#fff" opacity=".4"/></g><circle cx="49" cy="11" r="2.6" fill="#3b82f6"/><circle cx="13" cy="15" r="2.2" fill="#10b981"/><rect x="52" y="22" width="5" height="3" rx="1" fill="#a855f7" transform="rotate(30 54 23)"/><rect x="7" y="38" width="5" height="3" rx="1" fill="#f59e0b" transform="rotate(-25 9 39)"/><path d="M26 10c1-3 4-3 5-6" stroke="#ef4444" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M52 47c2 1 4 0 5-2" stroke="#10b981" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="58" cy="35" r="1.6" fill="#f59e0b"/></svg>';
+  var ICON_RECALL = '<svg viewBox="0 0 64 64"><path d="M32 9c-9 0-15.5 6.6-15.5 14.6 0 5.2 2.6 8.4 5.2 11.2 1.5 1.6 2.3 3.2 2.3 5.2h16c0-2 .8-3.6 2.3-5.2 2.6-2.8 5.2-6 5.2-11.2C47.5 15.6 41 9 32 9z" fill="#ffd77a"/><path d="M32 9c-9 0-15.5 6.6-15.5 14.6 0 5.2 2.6 8.4 5.2 11.2 1.5 1.6 2.3 3.2 2.3 5.2H32z" fill="#f6b73c" opacity=".45"/><path d="M26.5 25.5 32 32l5.5-6.5" stroke="#f08a24" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="41.5" width="16" height="5.2" rx="2.6" fill="#9aa8bd"/><rect x="26.5" y="47.2" width="11" height="5.2" rx="2.6" fill="#7d8ca3"/><path d="M32 2v3.5M13 8.5l2.6 2.6M51 8.5l-2.6 2.6M6 24h3.8M58 24h-3.8" stroke="#f6b73c" stroke-width="2.4" stroke-linecap="round"/><circle cx="52" cy="40" r="2.4" fill="#3b82f6"/><circle cx="11" cy="42" r="2.2" fill="#10b981"/><rect x="50" y="49" width="5" height="3" rx="1" fill="#a855f7" transform="rotate(30 52 50)"/><rect x="8" y="51" width="5" height="3" rx="1" fill="#ef4444" transform="rotate(-25 10 52)"/></svg>';
   var ICON_POPPER = '<svg viewBox="0 0 64 64"><path d="M7 57 21 21l22 22z" fill="#f6b73c"/><path d="M13 42.5 21 21l9 9z" fill="#f08a24"/><path d="M26 49 21 43l9-9 13 9z" fill="#f08a24" opacity=".0"/><path d="M7 57 21 21" stroke="#d9791c" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="32" cy="32" rx="14" ry="5.2" transform="rotate(45 32 32)" fill="#ffd77a"/><path d="M11 49.5 24 36M16.5 36 28 47.5" stroke="#e9792b" stroke-width="2.4" stroke-linecap="round" opacity=".9"/><circle cx="43" cy="14" r="2.6" fill="#ef4444"/><circle cx="53" cy="27" r="2.2" fill="#3b82f6"/><circle cx="31" cy="10" r="2" fill="#10b981"/><rect x="48" y="9" width="5" height="3" rx="1" fill="#a855f7" transform="rotate(30 50 10)"/><rect x="36" y="22" width="5" height="3" rx="1" fill="#f59e0b" transform="rotate(-25 38 23)"/><path d="M40 29c3-3 6 0 9-3" stroke="#ef4444" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 18c0-4 4-4 4-8" stroke="#3b82f6" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M50 40c-2-2 0-5-2-7" stroke="#10b981" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="56" cy="15" r="1.6" fill="#f59e0b"/><circle cx="24" cy="27" r="0" fill="#fff"/></svg>';
   function placeholders(prefix, ico) {
     return [1, 2, 3].map(function (n) { return { id: 'dict-' + prefix + '-' + n, name: 'Категория ' + n, sub: 'Скоро', ico: ico }; });
@@ -499,7 +521,7 @@
   }
 
   function pageHtml(id, title, emptyTitle, emptyText) {
-    return '<section class="dict-screen" id="' + id + '">' +
+    return '<section class="dict-screen has-practice" id="' + id + '">' +
       '<h1 class="dict-title">' + title + '</h1>' +
       '<div class="dict-practice-bar"><button class="dict-practice" data-practice>Практика</button></div>' +
       '<div data-words data-empty-title="' + emptyTitle + '" data-empty-text="' + emptyText + '"></div>' +
@@ -606,6 +628,7 @@
   function introHtml(p) {
     var hard = p.stage === 'intro-hard';
     return '<div class="pr-done">' +
+      '<div class="pr-popper">' + (hard ? ICON_HARD : ICON_RECALL) + '</div>' +
       '<h2>' + (hard ? 'Снова повторите сложные слова' : 'Вспомните слова на английском') + '</h2>' +
       '<p>' + (hard ? 'Практикуйтесь со словами, которые вы отметили как «Не знаю».'
                     : 'Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.') + '</p>' +
@@ -779,11 +802,20 @@
     else if ((e.key === ' ' || e.key === 'Enter') && e.target.id === 'pr-card') { e.preventDefault(); flipCard(); }
   });
 
+  // «Практика» вверху, пока список не листали; при прокрутке — внизу
+  function syncPracticeBar() {
+    var bar = document.querySelector('.dict-screen.is-active .dict-practice-bar');
+    dict.querySelectorAll('.dict-practice-bar.is-docked').forEach(function (b) { if (b !== bar) b.classList.remove('is-docked'); });
+    if (bar) bar.classList.toggle('is-docked', window.scrollY > 6);
+  }
+  window.addEventListener('scroll', syncPracticeBar, { passive: true });
+
   function dictShow(id) {
     dict.querySelectorAll('.dict-screen').forEach(function (s) { s.classList.toggle('is-active', s.id === id); });
     window.scrollTo(0, 0);
     updateBackButton();
     syncSwipes();
+    syncPracticeBar();
     if (id !== 'dict-practice') Speech.stop();
   }
   // Во время практики отключаем закрытие приложения вертикальным свайпом Telegram
