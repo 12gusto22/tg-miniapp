@@ -270,7 +270,7 @@
 <div class="top-cover" aria-hidden="true"></div>
 
 <!-- ============ ПРОФИЛЬ ============ -->
-<main class="tab is-active" id="tab-profile">
+<main class="tab" id="tab-profile">
   <section class="profile-head" aria-label="Профиль пользователя">
     <div class="profile-avatar" id="profile-avatar" aria-hidden="true">?</div>
     <div class="profile-name" id="profile-name">Профиль</div>
@@ -287,7 +287,7 @@
   <section class="profile-section profile-focus" aria-labelledby="profile-focus-title">
     <h2 class="profile-section-title" id="profile-focus-title">В ФОКУСЕ</h2>
     <div class="profile-focus-list">
-      <button class="profile-focus-card" type="button" data-profile-action="review"><span class="profile-focus-icon" style="--focus-color:#8b7cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/><path d="m17 16 2 2 3-4"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Слова на повторении</span><span class="profile-focus-desc">Повтори слова, которые ты отметил как «Не знаю» в любом разделе.</span></span><span class="profile-badge" id="profile-review-count">0 слов</span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="review"><span class="profile-focus-icon" style="--focus-color:#8b7cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/><path d="m17 16 2 2 3-4"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Слова на повторении</span><span class="profile-focus-desc">Повтори слова, которые вызвали затруднения в предыдущем занятии.</span></span><span class="profile-badge" id="profile-review-count">0 слов</span></button>
       <button class="profile-focus-card" type="button" data-profile-action="chat"><span class="profile-focus-icon" style="--focus-color:#35a7c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1-4a7.5 7.5 0 0 1-1-4.5A7.5 7.5 0 0 1 12 4h.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M8 11h8M8 14h5"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Продолжить диалог</span><span class="profile-focus-desc">Вернись к разговору с AI, который ты начал в прошлый раз.</span></span></button>
       <button class="profile-focus-card" type="button" data-profile-action="errors"><span class="profile-focus-icon" style="--focus-color:#e39a55"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3z"/><path d="M12 9v4M12 16.5h.01"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Ошибки в диалогах</span><span class="profile-focus-desc">Посмотри ошибки, которые AI обнаружил в твоих предыдущих разговорах.</span></span><span class="profile-badge">— ошибок</span></button>
       <button class="profile-focus-card" type="button" data-profile-action="cinema"><span class="profile-focus-icon" style="--focus-color:#d47e9e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title" id="profile-cinema-title">Посмотрите фильм</span><span class="profile-focus-desc">Продолжи просмотр с того момента, на котором остановился.</span></span></button>
@@ -297,7 +297,7 @@
 </main>
 
 <!-- ============ СЛОВАРЬ ============ -->
-<main class="tab" id="tab-dictionary">
+<main class="tab is-active" id="tab-dictionary">
   <div id="dictionary"></div>
 </main>
 
@@ -321,10 +321,10 @@
 
 <!-- ============ НИЖНЕЕ МЕНЮ ============ -->
 <nav class="tabbar" aria-label="Разделы">
-  <button data-tab="tab-profile" class="is-active">
+  <button data-tab="tab-profile">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль
   </button>
-  <button data-tab="tab-dictionary">
+  <button data-tab="tab-dictionary" class="is-active">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Словарь
   </button>
   <button data-tab="tab-theory">
@@ -373,7 +373,7 @@
     document.addEventListener('touchcancel', function () { start = null; }, { passive: true });
   })();
 
-  var currentTab = 'tab-profile';
+  var currentTab = 'tab-dictionary';
   var dictStack = ['dict-home'];   // история переходов внутри словаря
 
   function updateBackButton() {
@@ -426,11 +426,7 @@
     var count = reviewIds.length, lastTwo = count % 100, lastOne = count % 10;
     var wordForm = lastTwo >= 11 && lastTwo <= 14 ? 'слов' : (lastOne === 1 ? 'слово' : (lastOne >= 2 && lastOne <= 4 ? 'слова' : 'слов'));
     if (reviewCount) reviewCount.textContent = count + ' ' + wordForm;
-    var learnedEl = document.getElementById('profile-stat-words');
-    var daysEl = document.getElementById('profile-stat-days');
-    if (learnedEl) learnedEl.textContent = (learnedWordIds || []).length.toLocaleString('ru-RU');
-    if (daysEl) daysEl.textContent = String((learningDays || []).length);
-    // TODO: Подключить статистику AI-диалогов и времени обучения после появления соответствующих данных.
+    // TODO: Подключить достоверную аналитику изученных слов, AI-диалогов, времени и дней обучения.
     // TODO: Определять последний незавершённый фильм после появления хранилища прогресса просмотра.
   }
   renderProfile();
@@ -440,7 +436,7 @@
     var action = card.getAttribute('data-profile-action');
     if (action === 'review') {
       var reviewIds = lastReviewIds || [];
-      if (!reviewIds.length) { toast('Слов на повторении пока нет'); return; }
+      if (!reviewIds.length) { toast('В предыдущем занятии нет слов для повторения'); return; }
       showTab('tab-dictionary');
       startPractice('profile-review', reviewIds.map(function (id) { return WORD_BY_ID[id]; }).filter(Boolean));
     } else if (action === 'theory') {
@@ -448,9 +444,8 @@
     } else if (action === 'cinema') {
       showTab('tab-cinema');
     } else if (action === 'chat') {
-      // Закрываем Mini App: Telegram возвращает пользователя в чат бота, из которого он открыл приложение.
-      if (tg && typeof tg.close === 'function') tg.close();
-      else toast('Открой приложение из чата бота в Telegram');
+      // TODO: В проекте пока нет экрана/хранилища AI-диалогов, поэтому не создаём новый диалог и не ведём на несуществующий маршрут.
+      toast('AI-диалоги пока недоступны');
     } else if (action === 'errors') {
       // TODO: В проекте пока нет раздела ошибок AI-диалогов и данных для счётчика.
       toast('Раздел ошибок пока недоступен');
@@ -527,60 +522,25 @@
   // --- Личный словарь: список id слов, хранится на устройстве ---
   var userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 'local';
   var STORE_KEY = 'dict.saved.v1.' + userId;
-  // Очередь повторения хранит все уникальные слова, отмеченные «Не знаю» во всех разделах.
-  var REVIEW_STORE_KEY = 'dict.review-queue.v2.' + userId;
-  var LEGACY_REVIEW_STORE_KEY = 'dict.practice.last-session.v1.' + userId;
-  var LEARNED_STORE_KEY = 'dict.learned.v1.' + userId;
-  var DAYS_STORE_KEY = 'learning.days.v1.' + userId;
-  var reviewMemoryStore = null, learnedMemoryStore = null, daysMemoryStore = null;
-  function loadIdList(key, fallback) {
+  var REVIEW_STORE_KEY = 'dict.practice.last-session.v1.' + userId;
+  var reviewMemoryStore = null;
+  function loadLastReviewIds() {
     var raw = null, ids = [], seen = {};
-    try { raw = window.localStorage.getItem(key); } catch (e) {}
-    if (raw === null) raw = fallback;
+    try { raw = window.localStorage.getItem(REVIEW_STORE_KEY); } catch (e) {}
+    if (raw === null) raw = reviewMemoryStore;
     try { ids = JSON.parse(raw) || []; } catch (e) { ids = []; }
     return Array.isArray(ids) ? ids.filter(function (id) {
       if (!WORD_BY_ID[id] || seen[id]) return false;
       seen[id] = true; return true;
     }) : [];
   }
-  function saveIdList(key, ids, kind) {
-    var unique = [], seen = {};
-    ids.forEach(function (id) { if (WORD_BY_ID[id] && !seen[id]) { seen[id] = true; unique.push(id); } });
-    var raw = JSON.stringify(unique);
-    try { window.localStorage.setItem(key, raw); } catch (e) {}
-    if (kind === 'review') { reviewMemoryStore = raw; lastReviewIds = unique; }
-    else { learnedMemoryStore = raw; learnedWordIds = unique; }
+  var lastReviewIds = loadLastReviewIds();
+  function saveLastReviewIds(ids) {
+    lastReviewIds = ids.slice();
+    reviewMemoryStore = JSON.stringify(lastReviewIds);
+    try { window.localStorage.setItem(REVIEW_STORE_KEY, reviewMemoryStore); } catch (e) {}
     renderProfile();
   }
-  var lastReviewIds = loadIdList(REVIEW_STORE_KEY, reviewMemoryStore);
-  // Переносим очередь из предыдущей версии, чтобы не потерять уже отмеченные слова.
-  var legacyReviewIds = loadIdList(LEGACY_REVIEW_STORE_KEY, null);
-  if (legacyReviewIds.length) {
-    lastReviewIds = lastReviewIds.concat(legacyReviewIds.filter(function (id) { return lastReviewIds.indexOf(id) === -1; }));
-    saveLastReviewIds(lastReviewIds);
-  }
-  var learnedWordIds = loadIdList(LEARNED_STORE_KEY, learnedMemoryStore);
-  function saveLastReviewIds(ids) { saveIdList(REVIEW_STORE_KEY, ids, 'review'); }
-  function saveLearnedWordIds(ids) { saveIdList(LEARNED_STORE_KEY, ids, 'learned'); }
-
-  // Засчитываем один день на каждую локальную календарную дату, когда пользователь открыл Mini App.
-  var learningDays = [];
-  function localDateKey(date) {
-    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-  }
-  function recordLearningDay() {
-    var raw = null;
-    try { raw = window.localStorage.getItem(DAYS_STORE_KEY); } catch (e) {}
-    if (raw === null) raw = daysMemoryStore;
-    try { learningDays = JSON.parse(raw) || []; } catch (e) { learningDays = []; }
-    if (!Array.isArray(learningDays)) learningDays = [];
-    var today = localDateKey(new Date());
-    if (learningDays.indexOf(today) === -1) learningDays.push(today);
-    daysMemoryStore = JSON.stringify(learningDays);
-    try { window.localStorage.setItem(DAYS_STORE_KEY, daysMemoryStore); } catch (e) {}
-  }
-  recordLearningDay();
-  renderProfile();
   var memoryStore = null;                                 // запасной вариант, если localStorage недоступен
   var migrated = false;
   function loadSaved() {
@@ -849,7 +809,6 @@
       stage: 'study', cards: groups[0].slice(), idx: 0,
       unknown: [],                     // «Не знаю» на первом этапе текущей группы (без дублей)
       sessionUnknown: [],              // уникальные ошибки за всю сессию, включая все группы
-      englishPassed: {},               // успешный свайп вправо на английской стороне (первый или повторный этап)
       handled: {}, busy: false, drag: null
     };
   }
@@ -859,7 +818,7 @@
       ? saved.map(function (id) { return WORD_BY_ID[id]; })
       : WORDS.filter(function (w) { return w.cat === sourceId; }));
     if (!deck.length) {
-      toast(sourceId === 'profile-review' ? 'Слов на повторении пока нет' : (sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов'));
+      toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
       return;
     }
     practice = newPractice(sourceId, deck.slice());     // каждый запуск — чистая сессия с первой группы
@@ -974,6 +933,7 @@
     else if (p.stage === 'hard') p.stage = 'intro-recall';
     else if (p.stage === 'recall') {
       p.stage = 'done';
+      if (p.g >= p.groups.length - 1) saveLastReviewIds(p.sessionUnknown);
     }
   }
 
@@ -1013,26 +973,13 @@
     if (p.handled[w.id]) return;
     p.busy = true;
     p.handled[w.id] = kind;
-    // «Изучено» засчитывается только после двух успешных ответов: английская сторона + русская сторона.
-    if (p.stage === 'study' || p.stage === 'hard') {
-      if (kind === 'know') p.englishPassed[w.id] = true;
-      else delete p.englishPassed[w.id];
-    } else if (p.stage === 'recall') {
-      if (kind === 'know' && p.englishPassed[w.id]) {
-        if (learnedWordIds.indexOf(w.id) === -1) saveLearnedWordIds(learnedWordIds.concat(w.id));
-        if (lastReviewIds.indexOf(w.id) !== -1) saveLastReviewIds(lastReviewIds.filter(function (id) { return id !== w.id; }));
-      } else if (kind === 'unknown') {
-        delete p.englishPassed[w.id];
-      }
-    }
-    // Любой свайп влево в любом разделе/этапе добавляет уникальное слово в общую очередь повторения.
-    if (kind === 'unknown') {
-      if (p.stage === 'study' && p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
+    // Ошибка — только «Не знаю» на первом этапе группы; на повторениях ничего не зацикливается
+    if (p.stage === 'study' && kind === 'unknown') {
+      if (p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
       if (p.sessionUnknown.indexOf(w.id) === -1) p.sessionUnknown.push(w.id);
-      if (lastReviewIds.indexOf(w.id) === -1) saveLastReviewIds(lastReviewIds.concat(w.id));
-      // Личный словарь: сохраняем прежнее поведение добавления слова по свайпу «Не знаю».
-      if (addSaved(w.id)) { persist(); onSavedChanged(w.id); }
     }
+    // Личный словарь: «Не знаю» добавляет слово (без дублей), «Знаю» ничего не удаляет
+    if (kind === 'unknown' && addSaved(w.id)) { persist(); onSavedChanged(w.id); }
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
     var card = document.getElementById('pr-card');
     if (card) {
