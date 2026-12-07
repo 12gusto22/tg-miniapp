@@ -21,7 +21,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* Двойное нажатие не приближает экран; обычные нажатия, прокрутка и свайпы работают как раньше */
   html, body, * { touch-action: manipulation; }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { margin: 0; min-height: 100%; overscroll-behavior-y: contain; }
   body {
     background: var(--bg); color: var(--text);
     font: 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -79,7 +79,7 @@
     display: flex; align-items: flex-start; gap: 10px;
     margin: 0 -16px; padding: 0 16px 4px; overflow-x: auto;
     scroll-snap-type: x mandatory; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    scrollbar-width: none; overflow-y: hidden; overscroll-behavior-x: contain;
   }
   .dict-folders::-webkit-scrollbar { display: none; }
   .dict-folders::after { content: ''; flex: 0 0 6px; }
@@ -96,6 +96,7 @@
   .dict-folder:focus-visible, .dict-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dict-folder-name { display: block; font-weight: 650; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
   .dict-folder-level { display: block; margin-top: 3px; font-size: 13px; color: var(--hint); }
+  .dict-folder-count { display: block; margin-top: 2px; font-size: 13px; color: var(--hint); }
 
   .dict-empty { margin-top: 48px; text-align: center; color: var(--hint); }
   .dict-empty p { margin: 6px 0 0; font-size: 14px; }
@@ -293,6 +294,9 @@
 (function () {
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
+  if (tg) {                                           // повторно применяем после возврата в приложение из свёрнутого состояния
+    try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); if (tg.onEvent) tg.onEvent('activated', function () { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }); } catch (e) {}
+  }
 
   var currentTab = 'tab-dictionary';
   var dictStack = ['dict-home'];   // история переходов внутри словаря
@@ -380,6 +384,11 @@
     });
   });
 
+  // Количество терминов по разделам считается из самой базы (уникальные записи раздела), а не задаётся вручную
+  var BY_CAT = {};
+  WORDS.forEach(function (w) { (BY_CAT[w.cat] = BY_CAT[w.cat] || {})[w.id] = 1; });
+  function termCount(catId) { return Object.keys(BY_CAT[catId] || {}).length; }
+
   // --- Личный словарь: список id слов, хранится на устройстве ---
   var userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 'local';
   var STORE_KEY = 'dict.saved.v1.' + userId;
@@ -445,9 +454,15 @@
     function stop() {
       seq++; clearTimeout(startTimer); playingKey = null;
       if (supported) { try { synth.cancel(); } catch (e) {} }
+      audioSession('auto');
       mark();
     }
     function hint(msg) { toast(msg); }
+    // iOS: по умолчанию звук веб-страницы глушится переключателем «Бесшумно». Audio Session API (Safari/WebKit с iOS 16.4)
+    // позволяет отнести звук к категории «playback», которая переключатель игнорирует. Включаем только на время произношения.
+    function audioSession(type) {
+      try { var as = navigator.audioSession; if (as && as.type !== type) as.type = type; } catch (e) {}
+    }
 
     // text — английское написание; opts.key — id слова (для подсветки); opts.auto — автозапуск (без назойливых сообщений)
     function play(text, opts) {
@@ -455,6 +470,7 @@
       if (!supported) { if (!opts.auto) hint('Озвучка недоступна на этом устройстве'); return; }
       var my = ++seq;
       clearTimeout(startTimer);
+      audioSession('playback');
       try { synth.cancel(); } catch (e) {}       // предыдущее слово всегда останавливаем
       var u = new window.SpeechSynthesisUtterance(text);
       u.lang = voice ? voice.lang : 'en-US';
@@ -462,13 +478,13 @@
       u.rate = 0.9;
       function failed(msg, onlyOnce) {
         if (my !== seq) return;
-        playingKey = null; mark();
+        playingKey = null; audioSession('auto'); mark();
         if (!msg) return;
         if (onlyOnce) { if (autoHintShown) return; autoHintShown = true; }
         hint(msg);
       }
       u.onstart = function () { clearTimeout(startTimer); if (my === seq) { playingKey = opts.key || null; mark(); } };
-      u.onend = function () { if (my === seq) { playingKey = null; mark(); } };
+      u.onend = function () { if (my === seq) { playingKey = null; audioSession('auto'); mark(); } };
       u.onerror = function (ev) {
         var err = ev && ev.error;
         if (err === 'interrupted' || err === 'canceled') return;      // это мы сами прервали предыдущий звук
@@ -526,6 +542,9 @@
   function updateAllSub() {
     var sub = document.getElementById('dict-all-sub');
     if (sub) sub.textContent = saved.length ? 'Слов в словаре: ' + saved.length : 'Ваши слова одним списком';
+    dict.querySelectorAll('[data-count-for]').forEach(function (el) {      // те же подписи «Слов: N» в плитках разделов
+      el.textContent = 'Слов: ' + termCount(el.getAttribute('data-count-for'));
+    });
   }
   function renderWords() {
     dict.querySelectorAll('[data-words]').forEach(function (box) {
@@ -600,7 +619,8 @@
         home += '<button class="dict-folder dict-tile" data-go="' + it.id + '" style="--tile:' + g.color + '">' +
           '<span class="dict-tile-ico">' + TILE_ICONS[it.ico] + '</span>' +
           '<span class="dict-tile-text"><span class="dict-folder-name">' + it.name + '</span>' +
-          (it.sub ? '<span class="dict-folder-level">' + it.sub + '</span>' : '') + '</span></button>';
+          (it.sub ? '<span class="dict-folder-level">' + it.sub + '</span>' : '') +
+          '<span class="dict-folder-count" data-count-for="' + it.id + '"></span></span></button>';
         pages += pageHtml(it.id, it.title || it.name, 'Список слов пуст', 'Слова этой категории появятся здесь.');
       });
       home += '</div></div>';
@@ -747,7 +767,10 @@
     var key = p.g + ':' + p.stage + ':' + p.idx + ':' + w.id;
     if (p.spoken !== key) {
       p.spoken = key;
-      if (!recall && practiceVisible()) Speech.play(w.en, { key: w.id, auto: true });
+      if (practiceVisible()) {
+        if (!recall) Speech.play(w.en, { key: w.id, auto: true });
+        else Speech.stop();                              // новая карточка обратного повторения: звук предыдущей прекращаем, сама не озвучивается
+      }
     }
     Speech.mark();
   }
@@ -766,6 +789,11 @@
     if (!p || p.busy || !card) return;
     var on = card.classList.toggle('is-flipped');
     card.setAttribute('aria-pressed', on);
+    // Обратное повторение (русский → английский): при перевороте на английскую сторону слово озвучивается сразу
+    if (on && p.stage === 'recall' && practiceVisible()) {
+      var cur = p.cards[p.idx];
+      if (cur) Speech.play(cur.en, { key: cur.id, auto: true });
+    }
   }
 
   function setDrag(card, dx) {
@@ -876,14 +904,10 @@
     syncPracticeBar();
     if (id !== 'dict-practice') Speech.stop();
   }
-  // Во время практики отключаем закрытие приложения вертикальным свайпом Telegram
+  // Закрытие/сворачивание Mini App вертикальным свайпом отключено на всех экранах (Telegram 7.7+), чтобы прокрутка списков
+  // не закрывала приложение. Закрыть можно кнопкой Telegram (крестик/«Закрыть»). На более старых клиентах метода нет — ничего не меняется.
   function syncSwipes() {
-    if (!tg) return;
-    var inPractice = currentTab === 'tab-dictionary' && dictStack[dictStack.length - 1] === 'dict-practice';
-    try {
-      if (inPractice) { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }
-      else if (tg.enableVerticalSwipes) tg.enableVerticalSwipes();
-    } catch (e) {}
+    try { if (tg && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   }
   window.syncSwipes = syncSwipes;
   function dictGo(id) { dictStack.push(id); dictShow(id); }
