@@ -298,6 +298,33 @@
     try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); if (tg.onEvent) tg.onEvent('activated', function () { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }); } catch (e) {}
   }
 
+  // Вертикальная прокрутка страницы не закрывает Mini App. Для намеренного закрытия
+  // распознаём отдельный длинный свайп вниз, начатый у самого верхнего края экрана.
+  // Нативный жест Telegram остаётся отключённым, чтобы обычный скролл не сворачивал приложение.
+  (function installIntentionalCloseGesture() {
+    var start = null;
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { start = null; return; }
+      var t = e.touches[0];
+      start = (t.clientY <= 28 && window.scrollY <= 2)
+        ? { x: t.clientX, y: t.clientY, time: Date.now() }
+        : null;
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+      if (!start || !e.changedTouches.length) { start = null; return; }
+      var t = e.changedTouches[0];
+      var dy = t.clientY - start.y;
+      var dx = Math.abs(t.clientX - start.x);
+      var duration = Date.now() - start.time;
+      var intentional = dy >= 180 && dx <= 70 && duration >= 100 && duration <= 900;
+      start = null;
+      if (intentional && tg && typeof tg.close === 'function') tg.close();
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', function () { start = null; }, { passive: true });
+  })();
+
   var currentTab = 'tab-dictionary';
   var dictStack = ['dict-home'];   // история переходов внутри словаря
 
@@ -904,8 +931,8 @@
     syncPracticeBar();
     if (id !== 'dict-practice') Speech.stop();
   }
-  // Закрытие/сворачивание Mini App вертикальным свайпом отключено на всех экранах (Telegram 7.7+), чтобы прокрутка списков
-  // не закрывала приложение. Закрыть можно кнопкой Telegram (крестик/«Закрыть»). На более старых клиентах метода нет — ничего не меняется.
+  // Нативный жест Telegram отключён на всех экранах: закрытие доступно через
+  // намеренный свайп от верхнего края (обработчик выше) или кнопку Telegram.
   function syncSwipes() {
     try { if (tg && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
   }
