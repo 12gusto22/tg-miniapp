@@ -234,6 +234,33 @@
   @media (prefers-reduced-motion: reduce) { .dict-speak.is-playing svg, .pr-speak.is-playing svg { animation: none; } }
   @media (prefers-reduced-motion: reduce) { .pr-inner { transition: none; } .pr-card.is-anim { transition: none; } }
 
+  /* ===== Профиль: локальные стили только этого экрана ===== */
+  #tab-profile { max-width: 560px; margin: 0 auto; padding: 24px 16px 34px; }
+  .profile-head { display:flex; flex-direction:column; align-items:center; text-align:center; padding: 8px 0 28px; }
+  .profile-avatar { width:88px; height:88px; border-radius:50%; object-fit:cover; background:var(--bg2); display:grid; place-items:center; color:var(--text); font-size:32px; font-weight:650; border:1px solid var(--line); }
+  .profile-name { margin:12px 0 0; font-size:21px; line-height:1.25; font-weight:650; }
+  .profile-section { margin-top: 6px; }
+  .profile-section-title { margin:0 0 12px; color:var(--hint); font-size:12px; font-weight:650; letter-spacing:.09em; }
+  .profile-stats { display:grid; grid-template-columns:1fr 1fr; gap:0; overflow:hidden; border-radius:18px; background:var(--bg2); border:1px solid var(--line); }
+  .profile-stat { min-width:0; padding:17px 15px 16px; }
+  .profile-stat:nth-child(odd) { border-right:1px solid var(--line); }
+  .profile-stat:nth-child(-n+2) { border-bottom:1px solid var(--line); }
+  .profile-stat-top { display:flex; align-items:center; gap:8px; color:var(--hint); font-size:12px; line-height:1.3; }
+  .profile-stat-top svg { width:17px; height:17px; flex:none; }
+  .profile-stat-value { display:block; margin-top:8px; font-size:25px; line-height:1.1; font-weight:700; letter-spacing:-.03em; }
+  .profile-focus { margin-top:28px; }
+  .profile-focus-list { display:grid; gap:9px; }
+  .profile-focus-card { display:flex; align-items:center; gap:12px; width:100%; min-height:76px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--bg2); color:var(--text); text-align:left; font:inherit; cursor:pointer; }
+  .profile-focus-card:active { transform:scale(.99); }
+  .profile-focus-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .profile-focus-icon { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:12px; color:var(--focus-color,var(--accent)); background:var(--bg); }
+  .profile-focus-icon svg { width:22px; height:22px; }
+  .profile-focus-copy { flex:1; min-width:0; }
+  .profile-focus-title { display:block; font-size:14px; font-weight:650; line-height:1.25; }
+  .profile-focus-desc { display:block; margin-top:4px; color:var(--hint); font-size:11px; font-weight:350; line-height:1.35; }
+  .profile-badge { flex:none; max-width:104px; padding:5px 8px; border-radius:9px; background:var(--bg); color:var(--hint); font-size:11px; font-weight:600; white-space:nowrap; }
+  @media (max-width:360px) { .profile-focus-card { gap:9px; padding:10px; } .profile-focus-icon { width:38px; height:38px; } .profile-focus-desc { font-size:10px; } .profile-badge { padding:4px 6px; font-size:10px; } }
+
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -243,9 +270,30 @@
 <div class="top-cover" aria-hidden="true"></div>
 
 <!-- ============ ПРОФИЛЬ ============ -->
-<main class="tab tab-empty" id="tab-profile">
-  <h1>Профиль</h1>
-  <p>Раздел пока пуст</p>
+<main class="tab" id="tab-profile">
+  <section class="profile-head" aria-label="Профиль пользователя">
+    <div class="profile-avatar" id="profile-avatar" aria-hidden="true">?</div>
+    <div class="profile-name" id="profile-name">Профиль</div>
+  </section>
+  <section class="profile-section" aria-labelledby="profile-progress-title">
+    <h2 class="profile-section-title" id="profile-progress-title">МОЙ ПРОГРЕСС</h2>
+    <div class="profile-stats">
+      <div class="profile-stat"><div class="profile-stat-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c2.8-1 5.5-.5 8 1.5 2.5-2 5.2-2.5 8-1.5v13c-2.8-1-5.5-.5-8 1.5-2.5-2-5.2-2.5-8-1.5z"/><path d="M12 7v13"/></svg>Изучено слов</div><strong class="profile-stat-value" id="profile-stat-words">—</strong></div>
+      <div class="profile-stat"><div class="profile-stat-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.8 8.4 9 9 0 0 1-3.8-.9L3 20l1.2-4.8a8.2 8.2 0 0 1-1.1-4.1A8.5 8.5 0 0 1 12 2.5h.5a8.5 8.5 0 0 1 8.5 9z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>AI-диалоги</div><strong class="profile-stat-value" id="profile-stat-dialogs">—</strong></div>
+      <div class="profile-stat"><div class="profile-stat-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Время обучения</div><strong class="profile-stat-value" id="profile-stat-time">—</strong></div>
+      <div class="profile-stat"><div class="profile-stat-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/></svg>Дней обучения</div><strong class="profile-stat-value" id="profile-stat-days">—</strong></div>
+    </div>
+  </section>
+  <section class="profile-section profile-focus" aria-labelledby="profile-focus-title">
+    <h2 class="profile-section-title" id="profile-focus-title">В ФОКУСЕ</h2>
+    <div class="profile-focus-list">
+      <button class="profile-focus-card" type="button" data-profile-action="review"><span class="profile-focus-icon" style="--focus-color:#8b7cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/><path d="m17 16 2 2 3-4"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Слова на повторении</span><span class="profile-focus-desc">Повтори слова, которые вызвали затруднения в предыдущем занятии.</span></span><span class="profile-badge" id="profile-review-count">0 слов</span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="chat"><span class="profile-focus-icon" style="--focus-color:#35a7c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1-4a7.5 7.5 0 0 1-1-4.5A7.5 7.5 0 0 1 12 4h.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M8 11h8M8 14h5"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Продолжить диалог</span><span class="profile-focus-desc">Вернись к разговору с AI, который ты начал в прошлый раз.</span></span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="errors"><span class="profile-focus-icon" style="--focus-color:#e39a55"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3z"/><path d="M12 9v4M12 16.5h.01"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Ошибки в диалогах</span><span class="profile-focus-desc">Посмотри ошибки, которые AI обнаружил в твоих предыдущих разговорах.</span></span><span class="profile-badge">— ошибок</span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="cinema"><span class="profile-focus-icon" style="--focus-color:#d47e9e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title" id="profile-cinema-title">Посмотрите фильм</span><span class="profile-focus-desc">Продолжи просмотр с того момента, на котором остановился.</span></span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="theory"><span class="profile-focus-icon" style="--focus-color:#5aa889"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1 6-.5 9 1.5 3-2 6-2.5 9-1.5v14c-3-1-6-.5-9 1.5-3-2-6-2.5-9-1.5z"/><path d="M12 7v14"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Немного теории</span><span class="profile-focus-desc">Для ускорения обучения рекомендуем изучать теорию и закреплять знания на практике.</span></span></button>
+    </div>
+  </section>
 </main>
 
 <!-- ============ СЛОВАРЬ ============ -->
@@ -343,10 +391,65 @@
     updateBackButton();
     if (window.syncSwipes) window.syncSwipes();
     if (id !== 'tab-dictionary' && window.Speech) window.Speech.stop();
+    if (id === 'tab-profile') renderProfile();
   }
   document.querySelector('.tabbar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]');
     if (b) showTab(b.dataset.tab);
+  });
+
+  var profile = document.getElementById('tab-profile');
+  function renderProfile() {
+    if (!profile) return;
+    var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+    var avatar = document.getElementById('profile-avatar');
+    var name = document.getElementById('profile-name');
+    var fullName = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : '';
+    name.textContent = fullName || 'Профиль';
+    if (user && user.photo_url) {
+      if (avatar.tagName !== 'IMG') {
+        var img = document.createElement('img');
+        img.id = 'profile-avatar'; img.className = 'profile-avatar'; img.alt = 'Аватар пользователя';
+        avatar.replaceWith(img); avatar = img;
+      }
+      avatar.src = user.photo_url;
+    } else {
+      if (avatar.tagName === 'IMG') {
+        var fallback = document.createElement('div');
+        fallback.id = 'profile-avatar'; fallback.className = 'profile-avatar'; fallback.setAttribute('aria-hidden', 'true');
+        avatar.replaceWith(fallback); avatar = fallback;
+      }
+      avatar.textContent = (fullName || '?').trim().charAt(0).toLocaleUpperCase();
+    }
+    var reviewCount = document.getElementById('profile-review-count');
+    var reviewIds = lastReviewIds || [];
+    var count = reviewIds.length, lastTwo = count % 100, lastOne = count % 10;
+    var wordForm = lastTwo >= 11 && lastTwo <= 14 ? 'слов' : (lastOne === 1 ? 'слово' : (lastOne >= 2 && lastOne <= 4 ? 'слова' : 'слов'));
+    if (reviewCount) reviewCount.textContent = count + ' ' + wordForm;
+    // TODO: Подключить достоверную аналитику изученных слов, AI-диалогов, времени и дней обучения.
+    // TODO: Определять последний незавершённый фильм после появления хранилища прогресса просмотра.
+  }
+  renderProfile();
+  profile.addEventListener('click', function (e) {
+    var card = e.target.closest('[data-profile-action]');
+    if (!card) return;
+    var action = card.getAttribute('data-profile-action');
+    if (action === 'review') {
+      var reviewIds = lastReviewIds || [];
+      if (!reviewIds.length) { toast('В предыдущем занятии нет слов для повторения'); return; }
+      showTab('tab-dictionary');
+      startPractice('profile-review', reviewIds.map(function (id) { return WORD_BY_ID[id]; }).filter(Boolean));
+    } else if (action === 'theory') {
+      showTab('tab-theory');
+    } else if (action === 'cinema') {
+      showTab('tab-cinema');
+    } else if (action === 'chat') {
+      // TODO: В проекте пока нет экрана/хранилища AI-диалогов, поэтому не создаём новый диалог и не ведём на несуществующий маршрут.
+      toast('AI-диалоги пока недоступны');
+    } else if (action === 'errors') {
+      // TODO: В проекте пока нет раздела ошибок AI-диалогов и данных для счётчика.
+      toast('Раздел ошибок пока недоступен');
+    }
   });
 
   /* --- Словарь --- */
@@ -419,6 +522,25 @@
   // --- Личный словарь: список id слов, хранится на устройстве ---
   var userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 'local';
   var STORE_KEY = 'dict.saved.v1.' + userId;
+  var REVIEW_STORE_KEY = 'dict.practice.last-session.v1.' + userId;
+  var reviewMemoryStore = null;
+  function loadLastReviewIds() {
+    var raw = null, ids = [], seen = {};
+    try { raw = window.localStorage.getItem(REVIEW_STORE_KEY); } catch (e) {}
+    if (raw === null) raw = reviewMemoryStore;
+    try { ids = JSON.parse(raw) || []; } catch (e) { ids = []; }
+    return Array.isArray(ids) ? ids.filter(function (id) {
+      if (!WORD_BY_ID[id] || seen[id]) return false;
+      seen[id] = true; return true;
+    }) : [];
+  }
+  var lastReviewIds = loadLastReviewIds();
+  function saveLastReviewIds(ids) {
+    lastReviewIds = ids.slice();
+    reviewMemoryStore = JSON.stringify(lastReviewIds);
+    try { window.localStorage.setItem(REVIEW_STORE_KEY, reviewMemoryStore); } catch (e) {}
+    renderProfile();
+  }
   var memoryStore = null;                                 // запасной вариант, если localStorage недоступен
   var migrated = false;
   function loadSaved() {
@@ -686,14 +808,15 @@
       g: 0, group: groups[0],          // текущая группа
       stage: 'study', cards: groups[0].slice(), idx: 0,
       unknown: [],                     // «Не знаю» на первом этапе текущей группы (без дублей)
+      sessionUnknown: [],              // уникальные ошибки за всю сессию, включая все группы
       handled: {}, busy: false, drag: null
     };
   }
 
-  function startPractice(sourceId) {
-    var deck = sourceId === 'dict-all'
+  function startPractice(sourceId, deckOverride) {
+    var deck = deckOverride || (sourceId === 'dict-all'
       ? saved.map(function (id) { return WORD_BY_ID[id]; })
-      : WORDS.filter(function (w) { return w.cat === sourceId; });
+      : WORDS.filter(function (w) { return w.cat === sourceId; }));
     if (!deck.length) {
       toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
       return;
@@ -808,7 +931,10 @@
     if (p.idx < p.cards.length) return;
     if (p.stage === 'study') p.stage = p.unknown.length ? 'intro-hard' : 'intro-recall';
     else if (p.stage === 'hard') p.stage = 'intro-recall';
-    else if (p.stage === 'recall') p.stage = 'done';
+    else if (p.stage === 'recall') {
+      p.stage = 'done';
+      if (p.g >= p.groups.length - 1) saveLastReviewIds(p.sessionUnknown);
+    }
   }
 
   function flipCard() {
@@ -848,7 +974,10 @@
     p.busy = true;
     p.handled[w.id] = kind;
     // Ошибка — только «Не знаю» на первом этапе группы; на повторениях ничего не зацикливается
-    if (p.stage === 'study' && kind === 'unknown' && p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
+    if (p.stage === 'study' && kind === 'unknown') {
+      if (p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
+      if (p.sessionUnknown.indexOf(w.id) === -1) p.sessionUnknown.push(w.id);
+    }
     // Личный словарь: «Не знаю» добавляет слово (без дублей), «Знаю» ничего не удаляет
     if (kind === 'unknown' && addSaved(w.id)) { persist(); onSavedChanged(w.id); }
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
