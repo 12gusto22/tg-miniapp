@@ -133,6 +133,43 @@
   @media (prefers-reduced-motion: reduce) { .dict-practice-bar.is-docked .dict-practice { animation: none; } }
   .dict-practice:active { transform: scale(.985); }
   .dict-practice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Меню практики: нижняя панель со способами работы и стратегиями обучения */
+  .pr-menu-backdrop {
+    position: fixed; inset: 0; z-index: 30; display: none; align-items: flex-end; justify-content: center;
+    padding: 0 0 env(safe-area-inset-bottom, 0px); background: rgba(0,0,0,.48); backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .pr-menu-backdrop.is-open { display: flex; }
+  .pr-menu-sheet {
+    width: 100%; max-width: 560px; max-height: min(86vh, 760px); overflow-y: auto;
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0; background: var(--bg2); color: var(--text);
+    box-shadow: 0 -12px 40px rgba(0,0,0,.22); animation: prSheetIn .22s ease-out;
+  }
+  .pr-menu-grabber { width: 38px; height: 4px; margin: 0 auto 15px; border-radius: 99px; background: var(--hint); opacity: .35; }
+  .pr-menu-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .pr-menu-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .pr-menu-close { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: var(--bg); color: var(--hint); font-size: 23px; cursor: pointer; }
+  .pr-menu-section { margin: 18px 0 9px; font-size: 13px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--hint); }
+  .pr-menu-action, .pr-menu-strategy {
+    width: 100%; min-height: 58px; display: flex; align-items: center; gap: 13px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 15px; background: var(--bg); color: var(--text); text-align: left;
+    font: inherit; cursor: pointer; margin: 8px 0;
+  }
+  .pr-menu-action:active, .pr-menu-strategy:active { transform: scale(.99); }
+  .pr-menu-action-main, .pr-menu-strategy-copy { flex: 1; min-width: 0; }
+  .pr-menu-action strong, .pr-menu-strategy strong { display: block; font-size: 15px; font-weight: 700; }
+  .pr-menu-action small, .pr-menu-strategy small { display: block; margin-top: 3px; color: var(--hint); font-size: 12px; line-height: 1.35; }
+  .pr-menu-ico { width: 25px; height: 25px; flex: none; display: grid; place-items: center; color: var(--accent); font-size: 21px; }
+  .pr-menu-chevron { color: var(--hint); font-size: 22px; }
+  .pr-menu-strategy { min-height: 62px; }
+  .pr-menu-strategy.is-selected { border-color: var(--accent); background: var(--bg); }
+  .pr-menu-strategy.is-selected .pr-menu-radio { border: 6px solid var(--accent); }
+  .pr-menu-radio { width: 19px; height: 19px; flex: none; border: 1.5px solid var(--hint); border-radius: 50%; }
+  .pr-menu-recommended { display: inline-block; margin-top: 5px; font-size: 10px; font-weight: 750; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+  @keyframes prSheetIn { from { opacity: .7; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .pr-menu-sheet { animation: none; } }
+
   .dict-toast {
     position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 16px);
     transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; z-index: 20;
@@ -189,6 +226,7 @@
   .pr-stamp-no { left: 16px; color: #e5484d; transform: rotate(-8deg); }
   .pr-stamp-yes { right: 16px; color: #30a46c; transform: rotate(8deg); }
   .pr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pr-browse-actions { display: grid; margin-top: 2px; }
   .pr-btn {
     height: 52px; border: 0; border-radius: 14px; font: inherit; font-weight: 650; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -270,7 +308,7 @@
 <div class="top-cover" aria-hidden="true"></div>
 
 <!-- ============ ПРОФИЛЬ ============ -->
-<main class="tab" id="tab-profile">
+<main class="tab is-active" id="tab-profile">
   <section class="profile-head" aria-label="Профиль пользователя">
     <div class="profile-avatar" id="profile-avatar" aria-hidden="true">?</div>
     <div class="profile-name" id="profile-name">Профиль</div>
@@ -287,7 +325,7 @@
   <section class="profile-section profile-focus" aria-labelledby="profile-focus-title">
     <h2 class="profile-section-title" id="profile-focus-title">В ФОКУСЕ</h2>
     <div class="profile-focus-list">
-      <button class="profile-focus-card" type="button" data-profile-action="review"><span class="profile-focus-icon" style="--focus-color:#8b7cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/><path d="m17 16 2 2 3-4"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Слова на повторении</span><span class="profile-focus-desc">Повтори слова, которые вызвали затруднения в предыдущем занятии.</span></span><span class="profile-badge" id="profile-review-count">0 слов</span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="review"><span class="profile-focus-icon" style="--focus-color:#8b7cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/><path d="m17 16 2 2 3-4"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Слова на повторении</span><span class="profile-focus-desc">Повтори слова, которые ты отметил как «Не знаю» в любом разделе.</span></span><span class="profile-badge" id="profile-review-count">0 слов</span></button>
       <button class="profile-focus-card" type="button" data-profile-action="chat"><span class="profile-focus-icon" style="--focus-color:#35a7c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1-4a7.5 7.5 0 0 1-1-4.5A7.5 7.5 0 0 1 12 4h.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M8 11h8M8 14h5"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Продолжить диалог</span><span class="profile-focus-desc">Вернись к разговору с AI, который ты начал в прошлый раз.</span></span></button>
       <button class="profile-focus-card" type="button" data-profile-action="errors"><span class="profile-focus-icon" style="--focus-color:#e39a55"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3z"/><path d="M12 9v4M12 16.5h.01"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Ошибки в диалогах</span><span class="profile-focus-desc">Посмотри ошибки, которые AI обнаружил в твоих предыдущих разговорах.</span></span><span class="profile-badge">— ошибок</span></button>
       <button class="profile-focus-card" type="button" data-profile-action="cinema"><span class="profile-focus-icon" style="--focus-color:#d47e9e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title" id="profile-cinema-title">Посмотрите фильм</span><span class="profile-focus-desc">Продолжи просмотр с того момента, на котором остановился.</span></span></button>
@@ -297,7 +335,7 @@
 </main>
 
 <!-- ============ СЛОВАРЬ ============ -->
-<main class="tab is-active" id="tab-dictionary">
+<main class="tab" id="tab-dictionary">
   <div id="dictionary"></div>
 </main>
 
@@ -321,10 +359,10 @@
 
 <!-- ============ НИЖНЕЕ МЕНЮ ============ -->
 <nav class="tabbar" aria-label="Разделы">
-  <button data-tab="tab-profile">
+  <button data-tab="tab-profile" class="is-active">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль
   </button>
-  <button data-tab="tab-dictionary" class="is-active">
+  <button data-tab="tab-dictionary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Словарь
   </button>
   <button data-tab="tab-theory">
@@ -373,7 +411,7 @@
     document.addEventListener('touchcancel', function () { start = null; }, { passive: true });
   })();
 
-  var currentTab = 'tab-dictionary';
+  var currentTab = 'tab-profile';
   var dictStack = ['dict-home'];   // история переходов внутри словаря
 
   function updateBackButton() {
@@ -422,11 +460,15 @@
       avatar.textContent = (fullName || '?').trim().charAt(0).toLocaleUpperCase();
     }
     var reviewCount = document.getElementById('profile-review-count');
-    var reviewIds = lastReviewIds || [];
-    var count = reviewIds.length, lastTwo = count % 100, lastOne = count % 10;
+    var reviewItems = getAllReviewItems();
+    var count = reviewItems.length, lastTwo = count % 100, lastOne = count % 10;
     var wordForm = lastTwo >= 11 && lastTwo <= 14 ? 'слов' : (lastOne === 1 ? 'слово' : (lastOne >= 2 && lastOne <= 4 ? 'слова' : 'слов'));
     if (reviewCount) reviewCount.textContent = count + ' ' + wordForm;
-    // TODO: Подключить достоверную аналитику изученных слов, AI-диалогов, времени и дней обучения.
+    var learnedEl = document.getElementById('profile-stat-words');
+    var daysEl = document.getElementById('profile-stat-days');
+    if (learnedEl) learnedEl.textContent = (learnedWordIds || []).length.toLocaleString('ru-RU');
+    if (daysEl) daysEl.textContent = String((learningDays || []).length);
+    // TODO: Подключить статистику AI-диалогов и времени обучения после появления соответствующих данных.
     // TODO: Определять последний незавершённый фильм после появления хранилища прогресса просмотра.
   }
   renderProfile();
@@ -435,17 +477,18 @@
     if (!card) return;
     var action = card.getAttribute('data-profile-action');
     if (action === 'review') {
-      var reviewIds = lastReviewIds || [];
-      if (!reviewIds.length) { toast('В предыдущем занятии нет слов для повторения'); return; }
+      var reviewItems = getAllReviewItems();
+      if (!reviewItems.length) { toast('Слов, которым пора на повторение, пока нет'); return; }
       showTab('tab-dictionary');
-      startPractice('profile-review', reviewIds.map(function (id) { return WORD_BY_ID[id]; }).filter(Boolean));
+      startPractice('profile-review', reviewItems);
     } else if (action === 'theory') {
       showTab('tab-theory');
     } else if (action === 'cinema') {
       showTab('tab-cinema');
     } else if (action === 'chat') {
-      // TODO: В проекте пока нет экрана/хранилища AI-диалогов, поэтому не создаём новый диалог и не ведём на несуществующий маршрут.
-      toast('AI-диалоги пока недоступны');
+      // Закрываем Mini App: Telegram возвращает пользователя в чат бота, из которого он открыл приложение.
+      if (tg && typeof tg.close === 'function') tg.close();
+      else toast('Открой приложение из чата бота в Telegram');
     } else if (action === 'errors') {
       // TODO: В проекте пока нет раздела ошибок AI-диалогов и данных для счётчика.
       toast('Раздел ошибок пока недоступен');
@@ -522,25 +565,132 @@
   // --- Личный словарь: список id слов, хранится на устройстве ---
   var userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 'local';
   var STORE_KEY = 'dict.saved.v1.' + userId;
-  var REVIEW_STORE_KEY = 'dict.practice.last-session.v1.' + userId;
-  var reviewMemoryStore = null;
-  function loadLastReviewIds() {
+  // Очередь повторения хранит все уникальные слова, отмеченные «Не знаю» во всех разделах.
+  var REVIEW_STORE_KEY = 'dict.review-queue.v2.' + userId;
+  var LEGACY_REVIEW_STORE_KEY = 'dict.practice.last-session.v1.' + userId;
+  var LEARNED_STORE_KEY = 'dict.learned.v1.' + userId;
+  var DAYS_STORE_KEY = 'learning.days.v1.' + userId;
+  var reviewMemoryStore = null, learnedMemoryStore = null, daysMemoryStore = null;
+  function loadIdList(key, fallback) {
     var raw = null, ids = [], seen = {};
-    try { raw = window.localStorage.getItem(REVIEW_STORE_KEY); } catch (e) {}
-    if (raw === null) raw = reviewMemoryStore;
+    try { raw = window.localStorage.getItem(key); } catch (e) {}
+    if (raw === null) raw = fallback;
     try { ids = JSON.parse(raw) || []; } catch (e) { ids = []; }
     return Array.isArray(ids) ? ids.filter(function (id) {
       if (!WORD_BY_ID[id] || seen[id]) return false;
       seen[id] = true; return true;
     }) : [];
   }
-  var lastReviewIds = loadLastReviewIds();
-  function saveLastReviewIds(ids) {
-    lastReviewIds = ids.slice();
-    reviewMemoryStore = JSON.stringify(lastReviewIds);
-    try { window.localStorage.setItem(REVIEW_STORE_KEY, reviewMemoryStore); } catch (e) {}
+  function saveIdList(key, ids, kind) {
+    var unique = [], seen = {};
+    ids.forEach(function (id) { if (WORD_BY_ID[id] && !seen[id]) { seen[id] = true; unique.push(id); } });
+    var raw = JSON.stringify(unique);
+    try { window.localStorage.setItem(key, raw); } catch (e) {}
+    if (kind === 'review') { reviewMemoryStore = raw; lastReviewIds = unique; }
+    else { learnedMemoryStore = raw; learnedWordIds = unique; }
     renderProfile();
   }
+  var lastReviewIds = loadIdList(REVIEW_STORE_KEY, reviewMemoryStore);
+  // Переносим очередь из предыдущей версии, чтобы не потерять уже отмеченные слова.
+  var legacyReviewIds = loadIdList(LEGACY_REVIEW_STORE_KEY, null);
+  if (legacyReviewIds.length) {
+    lastReviewIds = lastReviewIds.concat(legacyReviewIds.filter(function (id) { return lastReviewIds.indexOf(id) === -1; }));
+    saveLastReviewIds(lastReviewIds);
+  }
+  var learnedWordIds = loadIdList(LEARNED_STORE_KEY, learnedMemoryStore);
+  function saveLastReviewIds(ids) { saveIdList(REVIEW_STORE_KEY, ids, 'review'); }
+  function saveLearnedWordIds(ids) { saveIdList(LEARNED_STORE_KEY, ids, 'learned'); }
+
+  // Прогресс повторения хранится отдельно для двух направлений: английский → русский и русский → английский.
+  var SRS_STORE_KEY = 'dict.srs.v1.' + userId;
+  var ORDER_STORE_KEY = 'dict.study-order.v1.' + userId;
+  var STRATEGY_STORE_KEY = 'dict.study-strategy.v1.' + userId;
+  var SESSION_STORE_KEY = 'dict.practice-session.v1.' + userId;
+  function loadObject(key) {
+    var raw = null;
+    try { raw = window.localStorage.getItem(key); } catch (e) {}
+    if (!raw) return {};
+    try { var value = JSON.parse(raw); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+    catch (e) { return {}; }
+  }
+  function saveObject(key, value) {
+    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+  var srsProgress = loadObject(SRS_STORE_KEY);
+  var studyOrders = loadObject(ORDER_STORE_KEY);
+  var studyStrategies = loadObject(STRATEGY_STORE_KEY);
+  var practiceSessions = loadObject(SESSION_STORE_KEY);
+  var SRS_INTERVALS = [2 * 60 * 60 * 1000, 12 * 60 * 60 * 1000, 2 * 24 * 60 * 60 * 1000,
+    7 * 24 * 60 * 60 * 1000, 14 * 24 * 60 * 60 * 1000, 30 * 24 * 60 * 60 * 1000];
+  var SRS_ERROR_DELAY = 10 * 60 * 1000;
+  function directionState(wordId, direction) {
+    var entry = srsProgress[wordId];
+    return entry && entry[direction] ? entry[direction] : { reps: 0, dueAt: 0, lapses: 0, lastAt: 0 };
+  }
+  function saveSrs() { saveObject(SRS_STORE_KEY, srsProgress); }
+  // Миграция: ранее изученные слова получают базовый интервал, старые ошибки — доступное повторение.
+  (function migrateSrsProgress() {
+    var changed = false, now = Date.now();
+    learnedWordIds.forEach(function (id) {
+      if (!srsProgress[id]) {
+        srsProgress[id] = {
+          en: { reps: 1, dueAt: now + 24 * 60 * 60 * 1000, lapses: 0, lastAt: now },
+          ru: { reps: 1, dueAt: now + 24 * 60 * 60 * 1000, lapses: 0, lastAt: now }
+        };
+        changed = true;
+      }
+    });
+    lastReviewIds.forEach(function (id) {
+      if (!srsProgress[id]) {
+        srsProgress[id] = {
+          en: { reps: 0, dueAt: 0, lapses: 1, lastAt: 0 },
+          ru: { reps: 0, dueAt: 0, lapses: 1, lastAt: 0 }
+        };
+        changed = true;
+      }
+    });
+    if (changed) saveSrs();
+  })();
+  function recordSrsAnswer(wordId, direction, answer) {
+    var now = Date.now(), entry = srsProgress[wordId] || (srsProgress[wordId] = {});
+    var state = entry[direction] || (entry[direction] = { reps: 0, dueAt: 0, lapses: 0, lastAt: 0 });
+    state.lastAt = now;
+    if (answer === 'know') {
+      state.reps = Math.min(99, (Number(state.reps) || 0) + 1);
+      state.dueAt = now + SRS_INTERVALS[Math.min(state.reps - 1, SRS_INTERVALS.length - 1)];
+    } else {
+      state.reps = 0;
+      state.lapses = (Number(state.lapses) || 0) + 1;
+      state.dueAt = now + SRS_ERROR_DELAY;
+    }
+    saveSrs();
+    if (entry.en && entry.ru && entry.en.reps > 0 && entry.ru.reps > 0 && learnedWordIds.indexOf(wordId) === -1) {
+      saveLearnedWordIds(learnedWordIds.concat(wordId));
+    }
+    // Сохраняем старую очередь профиля как список слов, требующих внимания; удаляем слово после успешного закрепления обоих направлений.
+    if (entry.en && entry.ru && entry.en.reps > 0 && entry.ru.reps > 0 && entry.en.dueAt > now && entry.ru.dueAt > now) {
+      if (lastReviewIds.indexOf(wordId) !== -1) saveLastReviewIds(lastReviewIds.filter(function (id) { return id !== wordId; }));
+    }
+  }
+
+  // Засчитываем один день на каждую локальную календарную дату, когда пользователь открыл Mini App.
+  var learningDays = [];
+  function localDateKey(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  }
+  function recordLearningDay() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(DAYS_STORE_KEY); } catch (e) {}
+    if (raw === null) raw = daysMemoryStore;
+    try { learningDays = JSON.parse(raw) || []; } catch (e) { learningDays = []; }
+    if (!Array.isArray(learningDays)) learningDays = [];
+    var today = localDateKey(new Date());
+    if (learningDays.indexOf(today) === -1) learningDays.push(today);
+    daysMemoryStore = JSON.stringify(learningDays);
+    try { window.localStorage.setItem(DAYS_STORE_KEY, daysMemoryStore); } catch (e) {}
+  }
+  recordLearningDay();
+  renderProfile();
   var memoryStore = null;                                 // запасной вариант, если localStorage недоступен
   var migrated = false;
   function loadSaved() {
@@ -780,11 +930,25 @@
       '<div class="pr-meta"><span id="pr-source"></span><span id="pr-count"></span></div>' +
       '<div class="pr-progress"><i id="pr-bar"></i></div>' +
       '<div class="pr-stage" id="pr-stage"></div>' +
+      '<div class="pr-browse-actions" id="pr-browse-actions" style="display:none"><button class="pr-btn pr-primary" type="button" data-pr-browse-next>Следующая карточка</button></div>' +
       '<div class="pr-actions" id="pr-actions">' +
         '<button class="pr-btn pr-no" data-pr="unknown">← Не знаю</button>' +
         '<button class="pr-btn pr-yes" data-pr="know">Знаю →</button>' +
       '</div></section>';
-    dict.innerHTML = home + pages + practiceScreen + '<div class="dict-toast" id="dict-toast" role="status"></div>';
+    var practiceMenu = '<div class="pr-menu-backdrop" id="pr-menu" aria-hidden="true">' +
+      '<div class="pr-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="pr-menu-title">' +
+        '<div class="pr-menu-grabber"></div>' +
+        '<div class="pr-menu-head"><div class="pr-menu-title" id="pr-menu-title">Практика</div><button class="pr-menu-close" type="button" data-pr-menu-close aria-label="Закрыть">×</button></div>' +
+        '<div class="pr-menu-section">Практика:</div>' +
+        '<button class="pr-menu-action" type="button" data-pr-start-cards><span class="pr-menu-ico">▤</span><span class="pr-menu-action-main"><strong>Карточки</strong><small>Изучайте и закрепляйте слова с помощью карточек</small></span><span class="pr-menu-chevron">›</span></button>' +
+        '<div class="pr-menu-section">Другое:</div>' +
+        '<button class="pr-menu-action" type="button" data-pr-view-all><span class="pr-menu-ico">▧</span><span class="pr-menu-action-main"><strong>Посмотреть все карточки</strong><small>Откройте полный список слов раздела</small></span><span class="pr-menu-chevron">›</span></button>' +
+        '<div class="pr-menu-section">Стратегия обучения:</div>' +
+        '<button class="pr-menu-strategy" type="button" data-pr-strategy="new"><span class="pr-menu-strategy-copy"><strong>Новое</strong><small>Продолжайте незавершённые и изучайте ещё не пройденные слова</small></span><span class="pr-menu-radio"></span></button>' +
+        '<button class="pr-menu-strategy" type="button" data-pr-strategy="balanced"><span class="pr-menu-strategy-copy"><strong>Сбалансированная</strong><small>Сочетание новых слов и карточек, которым пора на повторение</small><span class="pr-menu-recommended">Рекомендуемая стратегия</span></span><span class="pr-menu-radio"></span></button>' +
+        '<button class="pr-menu-strategy" type="button" data-pr-strategy="repeat"><span class="pr-menu-strategy-copy"><strong>Повторить</strong><small>Закрепляйте изученные слова с помощью интервального повторения</small></span><span class="pr-menu-radio"></span></button>' +
+      '</div></div>';
+    dict.innerHTML = home + pages + practiceScreen + practiceMenu + '<div class="dict-toast" id="dict-toast" role="status"></div>';
   }
   render();
   renderWords();
@@ -796,107 +960,291 @@
   var stageEl = document.getElementById('pr-stage');
 
   var GROUP_SIZE = 7;
-  var STAGE_LABEL = { study: 'Изучение', hard: 'Сложные слова', recall: 'Вспомнить' };
+  var STRATEGY_LABELS = { new: 'Новое', balanced: 'Сбалансированная', repeat: 'Повторить' };
+  var STAGE_LABEL = { study: 'Английский → русский', recall: 'Русский → английский' };
+  var activePracticeCategory = null;
 
-  // Практика идёт группами по 7 слов. Каждая группа проходит этапы один раз:
-  // study (изучение) → [intro-hard → hard] (только если были «Не знаю») → intro-recall → recall (с русского) → done
-  function newPractice(sourceId, deck) {
-    var groups = [];
-    for (var i = 0; i < deck.length; i += GROUP_SIZE) groups.push(deck.slice(i, i + GROUP_SIZE));   // последовательные группы без пересечений
+  function shuffleCopy(list) {
+    var result = list.slice();
+    for (var i = result.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = result[i]; result[i] = result[j]; result[j] = tmp;
+    }
+    return result;
+  }
+  function wordsForCategory(sourceId) {
+    if (sourceId === 'dict-all') return saved.map(function (id) { return WORD_BY_ID[id]; }).filter(Boolean);
+    return WORDS.filter(function (w) { return w.cat === sourceId; });
+  }
+  // Случайный порядок создаётся один раз на пользователя и раздел. Новые записи добавляются в начало, не меняя уже сохранённую очередь.
+  function orderedWordsForCategory(sourceId) {
+    var words = wordsForCategory(sourceId), valid = {}, currentIds = words.map(function (w) { return w.id; });
+    currentIds.forEach(function (id) { valid[id] = true; });
+    var existing = Array.isArray(studyOrders[sourceId]) ? studyOrders[sourceId].filter(function (id, index, list) {
+      return valid[id] && list.indexOf(id) === index;
+    }) : [];
+    var existingSet = {};
+    existing.forEach(function (id) { existingSet[id] = true; });
+    var additions = currentIds.filter(function (id) { return !existingSet[id]; });
+    if (!existing.length && !studyOrders[sourceId]) existing = shuffleCopy(currentIds);
+    else if (additions.length) existing = shuffleCopy(additions).concat(existing);
+    studyOrders[sourceId] = existing;
+    saveObject(ORDER_STORE_KEY, studyOrders);
+    return existing.map(function (id) { return WORD_BY_ID[id]; }).filter(Boolean);
+  }
+  function getStrategy(sourceId) {
+    var value = studyStrategies[sourceId];
+    return value === 'new' || value === 'repeat' || value === 'balanced' ? value : 'balanced';
+  }
+  function setStrategy(sourceId, strategy) {
+    if (strategy !== 'new' && strategy !== 'balanced' && strategy !== 'repeat') return;
+    studyStrategies[sourceId] = strategy;
+    saveObject(STRATEGY_STORE_KEY, studyStrategies);
+    updatePracticeMenuSelection();
+  }
+  function directionsAvailable(wordId, now) {
+    var en = directionState(wordId, 'en'), ru = directionState(wordId, 'ru');
     return {
-      source: sourceId, deck: deck, groups: groups,
-      g: 0, group: groups[0],          // текущая группа
-      stage: 'study', cards: groups[0].slice(), idx: 0,
-      unknown: [],                     // «Не знаю» на первом этапе текущей группы (без дублей)
-      sessionUnknown: [],              // уникальные ошибки за всю сессию, включая все группы
-      handled: {}, busy: false, drag: null
+      study: !en.dueAt || en.dueAt <= now,
+      recall: !ru.dueAt || ru.dueAt <= now,
+      enDueAt: en.dueAt || 0,
+      ruDueAt: ru.dueAt || 0
     };
   }
+  function makeLearningItem(word, type, now) {
+    var available = directionsAvailable(word.id, now);
+    if (!available.study && !available.recall) return null;
+    return { id: word.id, study: available.study, recall: available.recall, type: type || 'new' };
+  }
+  function dueReviewItem(word, now) {
+    var en = directionState(word.id, 'en'), ru = directionState(word.id, 'ru');
+    var enDue = en.dueAt > 0 && en.dueAt <= now;
+    var ruDue = ru.dueAt > 0 && ru.dueAt <= now;
+    if (!enDue && !ruDue) return null;
+    // Если оба направления просрочены, в этой сессии выбираем более просроченное; второе останется в очереди.
+    var direction = enDue && ruDue ? (en.dueAt <= ru.dueAt ? 'en' : 'ru') : (enDue ? 'en' : 'ru');
+    return { id: word.id, study: direction === 'en', recall: direction === 'ru', type: 'review', reviewDirection: direction,
+      dueAt: direction === 'en' ? en.dueAt : ru.dueAt };
+  }
+  function chunkGroups(items) {
+    var groups = [];
+    for (var i = 0; i < items.length; i += GROUP_SIZE) groups.push(items.slice(i, i + GROUP_SIZE));
+    return groups;
+  }
+  function makeBalancedGroups(newItems, reviewItems) {
+    var groups = [], ni = 0, ri = 0;
+    while (ni < newItems.length || ri < reviewItems.length) {
+      var group = [], nTake = Math.min(4, newItems.length - ni), rTake = Math.min(3, reviewItems.length - ri);
+      // Чередуем источники, чтобы карточки одного типа не шли длинной серией.
+      for (var i = 0; i < Math.max(nTake, rTake); i++) {
+        if (i < nTake) group.push(newItems[ni++]);
+        if (i < rTake) group.push(reviewItems[ri++]);
+      }
+      while (group.length < GROUP_SIZE && ni < newItems.length) group.push(newItems[ni++]);
+      while (group.length < GROUP_SIZE && ri < reviewItems.length) group.push(reviewItems[ri++]);
+      groups.push(group);
+    }
+    return groups;
+  }
+  function buildStrategyGroups(sourceId, strategy) {
+    var now = Date.now(), words = orderedWordsForCategory(sourceId), learnedSet = {}, used = {};
+    learnedWordIds.forEach(function (id) { learnedSet[id] = true; });
+    var unfinished = [], fresh = [], due = [];
+    words.forEach(function (word) {
+      if (learnedSet[word.id]) {
+        var review = dueReviewItem(word, now);
+        if (review) due.push(review);
+        return;
+      }
+      var hasHistory = !!srsProgress[word.id];
+      var item = makeLearningItem(word, hasHistory ? 'in-progress' : 'new', now);
+      if (!item) return;
+      if (hasHistory) unfinished.push(item); else fresh.push(item);
+    });
+    // Неоконченные слова идут первыми: пользователь продолжает обучение, а не теряет уже начатые карточки.
+    var reviewQueue = unfinished.concat(due.sort(function (a, b) { return a.dueAt - b.dueAt; }));
+    if (strategy === 'new') return chunkGroups(unfinished.concat(fresh));
+    if (strategy === 'repeat') return chunkGroups(reviewQueue);
+    return makeBalancedGroups(fresh, reviewQueue);
+  }
+  function getAllReviewItems() {
+    if (!Array.isArray(WORDS) || typeof srsProgress === 'undefined') return [];
+    var now = Date.now(), items = [];
+    WORDS.forEach(function (word) {
+      if (learnedWordIds.indexOf(word.id) !== -1) {
+        var due = dueReviewItem(word, now);
+        if (due) items.push(due);
+      } else if (srsProgress[word.id] || (lastReviewIds || []).indexOf(word.id) !== -1) {
+        var inProgress = makeLearningItem(word, 'in-progress', now);
+        if (inProgress) items.push(inProgress);
+      }
+    });
+    return items.sort(function (a, b) { return (a.dueAt || 0) - (b.dueAt || 0); });
+  }
 
-  function startPractice(sourceId, deckOverride) {
-    var deck = deckOverride || (sourceId === 'dict-all'
-      ? saved.map(function (id) { return WORD_BY_ID[id]; })
-      : WORDS.filter(function (w) { return w.cat === sourceId; }));
-    if (!deck.length) {
-      toast(sourceId === 'dict-all' ? 'Сначала добавьте слова в словарь' : 'В этой категории пока нет слов');
+  function stageCards(group, direction) {
+    return group.filter(function (item) { return direction === 'en' ? item.study : item.recall; })
+      .map(function (item) { return { id: item.id, direction: direction, retry: false }; });
+  }
+  function firstStageForGroup(p) {
+    p.stage = p.group.some(function (item) { return item.study; }) ? 'study' : (p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done');
+    p.cards = p.stage === 'study' ? stageCards(p.group, 'en') : [];
+    p.idx = 0; p.handled = {}; p.retryCount = {};
+  }
+  function newPractice(sourceId, groups, strategy) {
+    var p = {
+      source: sourceId, strategy: strategy || 'balanced', groups: groups,
+      g: 0, group: groups[0] || [], stage: 'study', cards: [], idx: 0,
+      sessionUnknown: [], handled: {}, retryCount: {}, busy: false, drag: null, spoken: null
+    };
+    firstStageForGroup(p);
+    return p;
+  }
+  function sessionKey(sourceId, strategy) { return sourceId + '|' + strategy; }
+  function savePracticeSession(p) {
+    if (!p || p.source === 'profile-review' || p.mode === 'browse') return;
+    var packedGroups = p.groups.map(function (group) { return group.map(function (item) {
+      return { id: item.id, study: !!item.study, recall: !!item.recall, type: item.type || 'new', reviewDirection: item.reviewDirection || '' };
+    }); });
+    practiceSessions[sessionKey(p.source, p.strategy)] = {
+      source: p.source, strategy: p.strategy, groups: packedGroups, g: p.g, stage: p.stage,
+      cards: p.cards.map(function (card) { return { id: card.id, direction: card.direction, retry: !!card.retry }; }),
+      idx: p.idx, sessionUnknown: p.sessionUnknown.slice(), retryCount: p.retryCount
+    };
+    saveObject(SESSION_STORE_KEY, practiceSessions);
+  }
+  function clearPracticeSession(sourceId, strategy) {
+    delete practiceSessions[sessionKey(sourceId, strategy)];
+    saveObject(SESSION_STORE_KEY, practiceSessions);
+  }
+  function restorePracticeSession(sourceId, strategy) {
+    var savedSession = practiceSessions[sessionKey(sourceId, strategy)];
+    if (!savedSession || !Array.isArray(savedSession.groups) || !savedSession.groups.length) return null;
+    var groups = savedSession.groups.map(function (group) { return group.map(function (item) {
+      return WORD_BY_ID[item.id] ? { id: item.id, study: !!item.study, recall: !!item.recall, type: item.type || 'new', reviewDirection: item.reviewDirection || '' } : null;
+    }).filter(Boolean); }).filter(function (group) { return group.length; });
+    if (!groups.length) return null;
+    var g = Math.max(0, Math.min(Number(savedSession.g) || 0, groups.length - 1));
+    if (savedSession.stage === 'done' && g >= groups.length - 1) return null;
+    var p = {
+      source: sourceId, strategy: strategy, groups: groups, g: g, group: groups[g],
+      stage: savedSession.stage || 'study', cards: Array.isArray(savedSession.cards) ? savedSession.cards.filter(function (card) { return WORD_BY_ID[card.id]; }) : [],
+      idx: Math.max(0, Number(savedSession.idx) || 0), sessionUnknown: savedSession.sessionUnknown || [],
+      retryCount: savedSession.retryCount || {}, handled: {}, busy: false, drag: null, spoken: null
+    };
+    if (p.idx >= p.cards.length && (p.stage === 'study' || p.stage === 'recall')) {
+      if (p.stage === 'study' && p.group.some(function (item) { return item.recall; })) p.stage = 'intro-recall';
+      else p.stage = 'done';
+      p.cards = [];
+      p.idx = 0;
+    }
+    return p;
+  }
+  function startPractice(sourceId, deckOverride, strategy) {
+    var selectedStrategy = strategy || getStrategy(sourceId), groups;
+    if (deckOverride) {
+      var manualItems = deckOverride.filter(Boolean).map(function (item) {
+        return typeof item.study === 'boolean' && typeof item.recall === 'boolean'
+          ? item : { id: item.id, study: true, recall: true, type: 'review' };
+      });
+      groups = chunkGroups(manualItems);
+    } else {
+      var restored = restorePracticeSession(sourceId, selectedStrategy);
+      if (restored) {
+        practice = restored;
+        dictGo('dict-practice'); renderPractice();
+        return;
+      }
+      groups = buildStrategyGroups(sourceId, selectedStrategy);
+    }
+    if (!groups.length || !groups[0].length) {
+      toast(selectedStrategy === 'repeat' ? 'Пока нет слов, которым пора на повторение' : 'Новых карточек для изучения пока нет');
       return;
     }
-    practice = newPractice(sourceId, deck.slice());     // каждый запуск — чистая сессия с первой группы
+    practice = newPractice(sourceId, groups, selectedStrategy);
+    savePracticeSession(practice);
     dictGo('dict-practice');
     renderPractice();
   }
 
-  // Кнопка «Начать» на промежуточных окнах
   function startStage() {
     var p = practice;
     if (!p || p.busy) return;
-    if (p.stage === 'intro-hard') {
-      p.stage = 'hard';                                   // только слова, отмеченные «Не знаю» (в порядке группы)
-      p.cards = p.group.filter(function (w) { return p.unknown.indexOf(w.id) !== -1; });
-    } else if (p.stage === 'intro-recall') {
-      p.stage = 'recall';                                 // все слова группы, с русской стороны
-      p.cards = p.group.slice();
-    } else return;
-    p.idx = 0; p.handled = {};
-    renderPractice();
+    if (p.stage === 'intro-recall') {
+      p.stage = 'recall';
+      p.cards = stageCards(p.group, 'ru');
+      p.idx = 0; p.handled = {}; p.retryCount = {};
+      if (!p.cards.length) p.stage = 'done';
+      savePracticeSession(p);
+      renderPractice();
+    }
   }
-
-  // Кнопка «Следующие карточки»: новая группа, новый цикл с первого этапа
   function nextGroup() {
     var p = practice;
     if (!p || p.busy || p.stage !== 'done' || p.g >= p.groups.length - 1) return;
-    p.g++; p.group = p.groups[p.g];
-    p.stage = 'study'; p.cards = p.group.slice(); p.idx = 0; p.unknown = []; p.handled = {};
+    p.g++; p.group = p.groups[p.g]; firstStageForGroup(p);
+    savePracticeSession(p);
     renderPractice();
     window.scrollTo(0, 0);
   }
 
   function introHtml(p) {
-    var hard = p.stage === 'intro-hard';
     return '<div class="pr-done">' +
-      '<div class="pr-popper">' + (hard ? ICON_HARD : ICON_RECALL) + '</div>' +
-      '<h2>' + (hard ? 'Снова повторите сложные слова' : 'Вспомните слова на английском') + '</h2>' +
-      '<p>' + (hard ? 'Практикуйтесь со словами, которые вы отметили как «Не знаю».'
-                    : 'Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.') + '</p>' +
+      '<div class="pr-popper">' + ICON_RECALL + '</div>' +
+      '<h2>Вспомните слова на английском</h2>' +
+      '<p>Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.</p>' +
       '<div class="pr-done-actions single"><button class="pr-btn pr-primary" data-pr-start>Начать</button></div></div>';
   }
-
-  function learnedList(p) { return '<ul>' + p.group.map(wordRow).join('') + '</ul>'; }
-
+  function learnedList(p) {
+    return '<ul>' + p.group.map(function (item) { return WORD_BY_ID[item.id]; }).filter(Boolean).map(wordRow).join('') + '</ul>';
+  }
   function doneHtml(p) {
     var last = p.g >= p.groups.length - 1;
-    var left = last ? 0 : Math.min(GROUP_SIZE, p.deck.length - (p.g + 1) * GROUP_SIZE);
+    var nextCount = last ? 0 : p.groups[p.g + 1].length;
+    var strategyText = STRATEGY_LABELS[p.strategy] || STRATEGY_LABELS.balanced;
     return '<div class="pr-done">' +
       '<div class="pr-popper">' + ICON_POPPER + '</div>' +
       '<h2>Так держать!</h2>' +
-      (last ? '<p class="pr-note">Раздел пройден: вы изучили все слова. Следующих карточек нет.</p>' : '') +
+      '<p>Стратегия: ' + esc(strategyText) + '</p>' +
+      (last ? '<p class="pr-note">На данный момент все доступные карточки этой стратегии пройдены.</p>' : '') +
       '<div class="pr-done-actions' + (last ? ' single' : '') + '">' +
-        (last ? '' : '<button class="pr-btn pr-primary" data-pr-next>Следующие карточки: ' + left + '</button>') +
+        (last ? '' : '<button class="pr-btn pr-primary" data-pr-next>Следующая группа: ' + nextCount + '</button>') +
         '<button class="pr-btn pr-exit" data-back>Выйти</button>' +
       '</div></div>' +
-      '<div class="pr-learned-head">ПРОЙДЕННЫЕ СЛОВА</div>' +
+      '<div class="pr-learned-head">СЛОВА ЭТОЙ ГРУППЫ</div>' +
       '<div class="dict-list" id="pr-learned">' + learnedList(p) + '</div>';
   }
-
   function renderPractice() {
     var p = practice; if (!p) return;
-    var srcName = p.source === 'dict-all' ? 'Все термины' : p.deck[0].category;
+    var firstWord = p.group.length ? WORD_BY_ID[p.group[0].id] : null;
+    var srcName = p.sourceTitle || (p.source === 'dict-all' ? 'Все термины' : (p.source === 'profile-review' ? 'Слова на повторении' : (firstWord ? firstWord.category : p.source)));
     document.getElementById('pr-source').textContent = srcName + (p.groups.length > 1 ? ' · Группа ' + (p.g + 1) + ' из ' + p.groups.length : '');
-    var isCards = p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall';
-    if (!isCards) {                                      // промежуточные окна и экран «Так держать!»
+    var isBrowse = p.mode === 'browse';
+    var browseActions = document.getElementById('pr-browse-actions');
+    var isCards = p.stage === 'study' || p.stage === 'recall' || isBrowse;
+    if (!isCards) {
       document.getElementById('pr-count').textContent = '';
       document.getElementById('pr-bar').style.width = '100%';
       document.getElementById('pr-actions').style.display = 'none';
+      if (browseActions) browseActions.style.display = 'none';
       stageEl.style.height = 'auto';
       stageEl.innerHTML = p.stage === 'done' ? doneHtml(p) : introHtml(p);
-      Speech.stop();
-      Speech.mark();
+      Speech.stop(); Speech.mark();
+      savePracticeSession(p);
       return;
     }
-    var total = p.cards.length, w = p.cards[p.idx], recall = p.stage === 'recall';
-    document.getElementById('pr-count').textContent = STAGE_LABEL[p.stage] + ' · ' + (p.idx + 1) + ' из ' + total;
+    if (!p.cards.length || p.idx >= p.cards.length) {
+      p.stage = 'done'; renderPractice(); return;
+    }
+    var total = p.cards.length, task = p.cards[p.idx], w = WORD_BY_ID[task.id], recall = task.direction === 'ru';
+    if (!w) { p.idx++; renderPractice(); return; }
+    document.getElementById('pr-count').textContent = (isBrowse ? 'Просмотр' : STAGE_LABEL[p.stage]) + ' · ' + (p.idx + 1) + ' из ' + total;
     document.getElementById('pr-bar').style.width = (p.idx / total * 100) + '%';
-    document.getElementById('pr-actions').style.display = '';
+    document.getElementById('pr-actions').style.display = isBrowse ? 'none' : '';
+    if (browseActions) {
+      browseActions.style.display = isBrowse ? 'grid' : 'none';
+      if (isBrowse) browseActions.querySelector('button').textContent = p.idx >= total - 1 ? 'Завершить просмотр' : 'Следующая карточка';
+    }
     stageEl.style.height = '';
     var spk = '<button class="pr-speak" data-speak="' + esc(w.id) + '" aria-label="Прослушать слово: ' + esc(w.en) + '">' + ICON_SPK + '</button>';
     var front = recall
@@ -912,29 +1260,23 @@
       '<div class="pr-card" id="pr-card" role="button" tabindex="0" aria-pressed="false" aria-label="Карточка: ' + esc(recall ? w.ru : w.en) + '. Нажмите, чтобы перевернуть">' +
         '<div class="pr-stamp pr-stamp-no">НЕ ЗНАЮ</div><div class="pr-stamp pr-stamp-yes">ЗНАЮ</div>' +
         '<div class="pr-inner">' + front + back + '</div></div>';
-    // Автозвук — один раз на появление карточки с английской стороны. В обратном повторении звук не включаем сам:
-    // он подсказал бы ответ; слово можно прослушать кнопкой после переворота.
     var key = p.g + ':' + p.stage + ':' + p.idx + ':' + w.id;
     if (p.spoken !== key) {
       p.spoken = key;
       if (practiceVisible()) {
         if (!recall) Speech.play(w.en, { key: w.id, auto: true });
-        else Speech.stop();                              // новая карточка обратного повторения: звук предыдущей прекращаем, сама не озвучивается
+        else Speech.stop();
       }
     }
     Speech.mark();
   }
   function practiceVisible() { return currentTab === 'tab-dictionary' && dictStack[dictStack.length - 1] === 'dict-practice'; }
 
-  // Что показать после ответа на последнюю карточку этапа
+  // После английского направления предлагаем русское; для карточек только с одним просроченным направлением завершаем группу сразу.
   function nextStep(p) {
     if (p.idx < p.cards.length) return;
-    if (p.stage === 'study') p.stage = p.unknown.length ? 'intro-hard' : 'intro-recall';
-    else if (p.stage === 'hard') p.stage = 'intro-recall';
-    else if (p.stage === 'recall') {
-      p.stage = 'done';
-      if (p.g >= p.groups.length - 1) saveLastReviewIds(p.sessionUnknown);
-    }
+    if (p.stage === 'study') p.stage = p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done';
+    else if (p.stage === 'recall') p.stage = 'done';
   }
 
   function flipCard() {
@@ -944,8 +1286,8 @@
     card.setAttribute('aria-pressed', on);
     // Обратное повторение (русский → английский): при перевороте на английскую сторону слово озвучивается сразу
     if (on && p.stage === 'recall' && practiceVisible()) {
-      var cur = p.cards[p.idx];
-      if (cur) Speech.play(cur.en, { key: cur.id, auto: true });
+      var cur = p.cards[p.idx], curWord = cur && WORD_BY_ID[cur.id];
+      if (curWord) Speech.play(curWord.en, { key: curWord.id, auto: true });
     }
   }
 
@@ -965,21 +1307,28 @@
     setTimeout(function () { card.classList.remove('is-anim'); }, 240);
   }
 
-  // Единственное место, где карточка получает ответ. Защита от двойной обработки: busy + handled.
+  // Единственное место, где карточка получает ответ. Ошибка возвращается после нескольких других карточек один раз за этап.
   function answer(kind) {
     var p = practice;
-    if (!p || p.busy || !(p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall') || p.idx >= p.cards.length) return;
-    var w = p.cards[p.idx];
-    if (p.handled[w.id]) return;
+    if (!p || p.busy || !(p.stage === 'study' || p.stage === 'recall') || p.idx >= p.cards.length) return;
+    var task = p.cards[p.idx], w = WORD_BY_ID[task.id];
+    if (!w || p.handled[p.idx]) return;
     p.busy = true;
-    p.handled[w.id] = kind;
-    // Ошибка — только «Не знаю» на первом этапе группы; на повторениях ничего не зацикливается
-    if (p.stage === 'study' && kind === 'unknown') {
-      if (p.unknown.indexOf(w.id) === -1) p.unknown.push(w.id);
+    p.handled[p.idx] = true;
+    recordSrsAnswer(w.id, task.direction, kind);
+    if (kind === 'unknown') {
       if (p.sessionUnknown.indexOf(w.id) === -1) p.sessionUnknown.push(w.id);
+      if (lastReviewIds.indexOf(w.id) === -1) saveLastReviewIds(lastReviewIds.concat(w.id));
+      if (addSaved(w.id)) { persist(); onSavedChanged(w.id); }
+      var retryKey = task.direction + ':' + w.id;
+      var retries = p.retryCount[retryKey] || 0;
+      if (!task.retry && retries < 1) {
+        p.retryCount[retryKey] = retries + 1;
+        // Повтор — после трёх других карточек, либо в конце короткой очереди.
+        var insertAt = Math.min(p.idx + 4, p.cards.length);
+        p.cards.splice(insertAt, 0, { id: w.id, direction: task.direction, retry: true });
+      }
     }
-    // Личный словарь: «Не знаю» добавляет слово (без дублей), «Знаю» ничего не удаляет
-    if (kind === 'unknown' && addSaved(w.id)) { persist(); onSavedChanged(w.id); }
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
     var card = document.getElementById('pr-card');
     if (card) {
@@ -992,6 +1341,7 @@
     setTimeout(function () {
       p.idx++; p.busy = false;
       nextStep(p);
+      savePracticeSession(p);
       if (practice === p) renderPractice();
     }, REDUCED ? 0 : 230);
   }
@@ -1025,8 +1375,10 @@
     if (cancelled) { if (d.horiz) snapBack(d.card); return; }
     if (d.horiz) {
       var v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t);          // px/мс — быстрый «бросок»
-      if (Math.abs(d.dx) > dragThreshold(d.card) || (Math.abs(d.dx) > 40 && v > 0.6)) answer(d.dx > 0 ? 'know' : 'unknown');
-      else snapBack(d.card);
+      if (Math.abs(d.dx) > dragThreshold(d.card) || (Math.abs(d.dx) > 40 && v > 0.6)) {
+        if (p.mode === 'browse') nextBrowseCard();
+        else answer(d.dx > 0 ? 'know' : 'unknown');
+      } else snapBack(d.card);
     } else if (!d.vert && !d.onSpeak && Math.abs(dx) < 8 && Math.abs(dy) < 8) {
       flipCard();
     }
@@ -1037,8 +1389,11 @@
   // Клавиатура (для компьютера): пробел/Enter — перевернуть, ← и → — ответ
   document.addEventListener('keydown', function (e) {
     if (currentTab !== 'tab-dictionary' || dictStack[dictStack.length - 1] !== 'dict-practice') return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); answer('know'); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); answer('unknown'); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (practice && practice.mode === 'browse') nextBrowseCard();
+      else answer(e.key === 'ArrowRight' ? 'know' : 'unknown');
+    }
     else if ((e.key === ' ' || e.key === 'Enter') && e.target.id === 'pr-card') { e.preventDefault(); flipCard(); }
   });
 
@@ -1067,7 +1422,57 @@
   }
   window.syncSwipes = syncSwipes;
   function dictGo(id) { dictStack.push(id); dictShow(id); }
-  function dictBack() { if (dictStack.length > 1) { dictStack.pop(); dictShow(dictStack[dictStack.length - 1]); } }
+  function dictBack() {
+    if (dictStack[dictStack.length - 1] === 'dict-practice' && practice) savePracticeSession(practice);
+    if (dictStack.length > 1) { dictStack.pop(); dictShow(dictStack[dictStack.length - 1]); }
+  }
+
+  function openPracticeMenu(sourceId) {
+    activePracticeCategory = sourceId;
+    var overlay = document.getElementById('pr-menu');
+    var title = document.getElementById('pr-menu-title');
+    var screen = document.getElementById(sourceId);
+    var heading = screen && screen.querySelector('.dict-title');
+    if (title) title.textContent = heading ? heading.textContent : 'Практика';
+    updatePracticeMenuSelection();
+    if (overlay) { overlay.classList.add('is-open'); overlay.setAttribute('aria-hidden', 'false'); }
+  }
+  function closePracticeMenu() {
+    var overlay = document.getElementById('pr-menu');
+    if (overlay) { overlay.classList.remove('is-open'); overlay.setAttribute('aria-hidden', 'true'); }
+  }
+  function updatePracticeMenuSelection() {
+    if (!activePracticeCategory) return;
+    var selected = getStrategy(activePracticeCategory);
+    dict.querySelectorAll('[data-pr-strategy]').forEach(function (button) {
+      var on = button.getAttribute('data-pr-strategy') === selected;
+      button.classList.toggle('is-selected', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function showAllCategoryWords() {
+    var sourceId = activePracticeCategory;
+    closePracticeMenu();
+    if (!sourceId) return;
+    // Полный просмотр сохраняет исходный порядок базы и не меняет статистику/SRS.
+    var words = wordsForCategory(sourceId);
+    if (!words.length) { toast('В этом разделе пока нет карточек'); return; }
+    practice = {
+      source: sourceId, sourceTitle: (document.querySelector('#' + sourceId + ' .dict-title') || {}).textContent || 'Все карточки',
+      mode: 'browse', strategy: getStrategy(sourceId), groups: [], group: [], g: 0,
+      stage: 'browse', cards: words.map(function (word) { return { id: word.id, direction: 'en', retry: false }; }),
+      idx: 0, sessionUnknown: [], retryCount: {}, handled: {}, busy: false, drag: null, spoken: null
+    };
+    dictGo('dict-practice');
+    renderPractice();
+  }
+  function nextBrowseCard() {
+    var p = practice;
+    if (!p || p.mode !== 'browse') return;
+    if (p.idx >= p.cards.length - 1) { dictBack(); return; }
+    p.idx++;
+    renderPractice();
+  }
 
   dict.addEventListener('click', function (e) {
     var spk = e.target.closest('[data-speak]');
@@ -1078,6 +1483,18 @@
     }
     var add = e.target.closest('[data-add]');
     if (add) return toggleWord(add.getAttribute('data-add'));
+    if (e.target.closest('[data-pr-menu-close]') || e.target.id === 'pr-menu') return closePracticeMenu();
+    var strategyButton = e.target.closest('[data-pr-strategy]');
+    if (strategyButton && activePracticeCategory) return setStrategy(activePracticeCategory, strategyButton.getAttribute('data-pr-strategy'));
+    if (e.target.closest('[data-pr-start-cards]')) {
+      var selectedCategory = activePracticeCategory;
+      if (!selectedCategory) return closePracticeMenu();
+      var selectedStrategy = getStrategy(selectedCategory);
+      closePracticeMenu();
+      return startPractice(selectedCategory, null, selectedStrategy);
+    }
+    if (e.target.closest('[data-pr-view-all]')) return showAllCategoryWords();
+    if (e.target.closest('[data-pr-browse-next]')) return nextBrowseCard();
     var to = e.target.closest('[data-go]');
     if (to) return dictGo(to.getAttribute('data-go'));
     if (e.target.closest('[data-back]')) return dictBack();
@@ -1087,10 +1504,16 @@
     if (pr) return answer(pr.getAttribute('data-pr'));
     if (e.target.closest('[data-practice]')) {
       var sec = e.target.closest('.dict-screen');
-      startPractice(sec.id);
+      openPracticeMenu(sec.id);
     }
   });
-  if (tg && tg.BackButton) tg.BackButton.onClick(dictBack);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('pr-menu').classList.contains('is-open')) closePracticeMenu();
+  });
+  if (tg && tg.BackButton) tg.BackButton.onClick(function () {
+    if (document.getElementById('pr-menu').classList.contains('is-open')) closePracticeMenu();
+    else dictBack();
+  });
 
   updateBackButton();
 })();
