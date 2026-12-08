@@ -961,7 +961,7 @@
 
   var GROUP_SIZE = 7;
   var STRATEGY_LABELS = { new: 'Новое', balanced: 'Сбалансированная', repeat: 'Повторить' };
-  var STAGE_LABEL = { study: 'Английский → русский', recall: 'Русский → английский' };
+  var STAGE_LABEL = { study: 'Английский → русский', hard: 'Повторение сложных слов · Английский → русский', recall: 'Русский → английский' };
   var activePracticeCategory = null;
 
   function shuffleCopy(list) {
@@ -1087,6 +1087,7 @@
       .map(function (item) { return { id: item.id, direction: direction, retry: false }; });
   }
   function firstStageForGroup(p) {
+    p.hardIds = [];
     p.stage = p.group.some(function (item) { return item.study; }) ? 'study' : (p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done');
     p.cards = p.stage === 'study' ? stageCards(p.group, 'en') : [];
     p.idx = 0; p.handled = {}; p.retryCount = {};
@@ -1095,7 +1096,7 @@
     var p = {
       source: sourceId, strategy: strategy || 'balanced', groups: groups,
       g: 0, group: groups[0] || [], stage: 'study', cards: [], idx: 0,
-      sessionUnknown: [], handled: {}, retryCount: {}, busy: false, drag: null, spoken: null
+      sessionUnknown: [], hardIds: [], handled: {}, retryCount: {}, busy: false, drag: null, spoken: null
     };
     firstStageForGroup(p);
     return p;
@@ -1109,7 +1110,7 @@
     practiceSessions[sessionKey(p.source, p.strategy)] = {
       source: p.source, strategy: p.strategy, groups: packedGroups, g: p.g, stage: p.stage,
       cards: p.cards.map(function (card) { return { id: card.id, direction: card.direction, retry: !!card.retry }; }),
-      idx: p.idx, sessionUnknown: p.sessionUnknown.slice(), retryCount: p.retryCount
+      idx: p.idx, sessionUnknown: p.sessionUnknown.slice(), hardIds: (p.hardIds || []).slice(), retryCount: p.retryCount
     };
     saveObject(SESSION_STORE_KEY, practiceSessions);
   }
@@ -1130,10 +1131,15 @@
       source: sourceId, strategy: strategy, groups: groups, g: g, group: groups[g],
       stage: savedSession.stage || 'study', cards: Array.isArray(savedSession.cards) ? savedSession.cards.filter(function (card) { return WORD_BY_ID[card.id]; }) : [],
       idx: Math.max(0, Number(savedSession.idx) || 0), sessionUnknown: savedSession.sessionUnknown || [],
+      hardIds: Array.isArray(savedSession.hardIds)
+        ? savedSession.hardIds.filter(function (id, index, list) { return WORD_BY_ID[id] && list.indexOf(id) === index; })
+        : (savedSession.stage === 'study' && Array.isArray(savedSession.sessionUnknown)
+          ? savedSession.sessionUnknown.filter(function (id, index, list) { return WORD_BY_ID[id] && list.indexOf(id) === index; }) : []),
       retryCount: savedSession.retryCount || {}, handled: {}, busy: false, drag: null, spoken: null
     };
-    if (p.idx >= p.cards.length && (p.stage === 'study' || p.stage === 'recall')) {
-      if (p.stage === 'study' && p.group.some(function (item) { return item.recall; })) p.stage = 'intro-recall';
+    if (p.idx >= p.cards.length && (p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall')) {
+      if (p.stage === 'study' && p.hardIds.length) p.stage = 'intro-hard';
+      else if ((p.stage === 'study' || p.stage === 'hard') && p.group.some(function (item) { return item.recall; })) p.stage = 'intro-recall';
       else p.stage = 'done';
       p.cards = [];
       p.idx = 0;
@@ -1170,8 +1176,19 @@
   function startStage() {
     var p = practice;
     if (!p || p.busy) return;
-    if (p.stage === 'intro-recall') {
+    if (p.stage === 'intro-hard') {
+      // Даже одно слово, отмеченное как сложное на английском этапе,
+      // обязательно возвращается отдельной карточкой с русской подсказкой.
+      p.stage = 'hard';
+      p.cards = p.hardIds.map(function (id) { return WORD_BY_ID[id] ? { id: id, direction: 'en', retry: false } : null; }).filter(Boolean);
+      p.idx = 0; p.handled = {}; p.retryCount = {};
+      if (!p.cards.length) p.stage = p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done';
+      savePracticeSession(p);
+      renderPractice();
+    } else if (p.stage === 'intro-recall') {
       p.stage = 'recall';
+      // После отдельного повторения сложных слов в направлении английский → русский
+      // все слова группы проходят обычный этап русский → английский.
       p.cards = stageCards(p.group, 'ru');
       p.idx = 0; p.handled = {}; p.retryCount = {};
       if (!p.cards.length) p.stage = 'done';
@@ -1189,11 +1206,14 @@
   }
 
   function introHtml(p) {
+    var hardIntro = p.stage === 'intro-hard';
     return '<div class="pr-done">' +
-      '<div class="pr-popper">' + ICON_RECALL + '</div>' +
-      '<h2>Вспомните слова на английском</h2>' +
-      '<p>Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.</p>' +
-      '<div class="pr-done-actions single"><button class="pr-btn pr-primary" data-pr-start>Начать</button></div></div>';
+      '<div class="pr-popper">' + (hardIntro ? ICON_HARD : ICON_RECALL) + '</div>' +
+      '<h2>' + (hardIntro ? 'Повторим сложные слова' : 'Вспомните слова на английском') + '</h2>' +
+      '<p>' + (hardIntro
+        ? 'Сначала увидите английское слово. Вспомните русский перевод и закрепите то, что оказалось сложным.'
+        : 'Посмотрите на перевод и постарайтесь вспомнить, как это слово звучит на английском.') + '</p>' +
+      '<div class="pr-done-actions single"><button class="pr-btn pr-primary" data-pr-start>' + (hardIntro ? 'Повторить сложные слова' : 'Начать') + '</button></div></div>';
   }
   function learnedList(p) {
     return '<ul>' + p.group.map(function (item) { return WORD_BY_ID[item.id]; }).filter(Boolean).map(wordRow).join('') + '</ul>';
@@ -1221,7 +1241,7 @@
     document.getElementById('pr-source').textContent = srcName + (p.groups.length > 1 ? ' · Группа ' + (p.g + 1) + ' из ' + p.groups.length : '');
     var isBrowse = p.mode === 'browse';
     var browseActions = document.getElementById('pr-browse-actions');
-    var isCards = p.stage === 'study' || p.stage === 'recall' || isBrowse;
+    var isCards = p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall' || isBrowse;
     if (!isCards) {
       document.getElementById('pr-count').textContent = '';
       document.getElementById('pr-bar').style.width = '100%';
@@ -1272,11 +1292,16 @@
   }
   function practiceVisible() { return currentTab === 'tab-dictionary' && dictStack[dictStack.length - 1] === 'dict-practice'; }
 
-  // После английского направления предлагаем русское; для карточек только с одним просроченным направлением завершаем группу сразу.
+  // После английского этапа повторяем сложные слова ещё раз в том же направлении (английский → русский),
+  // затем предлагаем обычный полный проход русский → английский.
   function nextStep(p) {
     if (p.idx < p.cards.length) return;
-    if (p.stage === 'study') p.stage = p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done';
-    else if (p.stage === 'recall') p.stage = 'done';
+    if (p.stage === 'study') {
+      if (p.hardIds && p.hardIds.length) p.stage = 'intro-hard';
+      else p.stage = p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done';
+    } else if (p.stage === 'hard') {
+      p.stage = p.group.some(function (item) { return item.recall; }) ? 'intro-recall' : 'done';
+    } else if (p.stage === 'recall') p.stage = 'done';
   }
 
   function flipCard() {
@@ -1284,7 +1309,8 @@
     if (!p || p.busy || !card) return;
     var on = card.classList.toggle('is-flipped');
     card.setAttribute('aria-pressed', on);
-    // Обратное повторение (русский → английский): при перевороте на английскую сторону слово озвучивается сразу
+    // При перевороте карточки в направлении русский → английский озвучиваем английскую сторону.
+    // В hard-этапе английское слово уже показано на лицевой стороне и озвучивается при появлении карточки.
     if (on && p.stage === 'recall' && practiceVisible()) {
       var cur = p.cards[p.idx], curWord = cur && WORD_BY_ID[cur.id];
       if (curWord) Speech.play(curWord.en, { key: curWord.id, auto: true });
@@ -1307,10 +1333,10 @@
     setTimeout(function () { card.classList.remove('is-anim'); }, 240);
   }
 
-  // Единственное место, где карточка получает ответ. Ошибка возвращается после нескольких других карточек один раз за этап.
+  // Единственное место, где карточка получает ответ. Ошибки сохраняются для последующего повторения, но не вставляются повторно в текущую очередь.
   function answer(kind) {
     var p = practice;
-    if (!p || p.busy || !(p.stage === 'study' || p.stage === 'recall') || p.idx >= p.cards.length) return;
+    if (!p || p.busy || !(p.stage === 'study' || p.stage === 'hard' || p.stage === 'recall') || p.idx >= p.cards.length) return;
     var task = p.cards[p.idx], w = WORD_BY_ID[task.id];
     if (!w || p.handled[p.idx]) return;
     p.busy = true;
@@ -1320,13 +1346,11 @@
       if (p.sessionUnknown.indexOf(w.id) === -1) p.sessionUnknown.push(w.id);
       if (lastReviewIds.indexOf(w.id) === -1) saveLastReviewIds(lastReviewIds.concat(w.id));
       if (addSaved(w.id)) { persist(); onSavedChanged(w.id); }
-      var retryKey = task.direction + ':' + w.id;
-      var retries = p.retryCount[retryKey] || 0;
-      if (!task.retry && retries < 1) {
-        p.retryCount[retryKey] = retries + 1;
-        // Повтор — после трёх других карточек, либо в конце короткой очереди.
-        var insertAt = Math.min(p.idx + 4, p.cards.length);
-        p.cards.splice(insertAt, 0, { id: w.id, direction: task.direction, retry: true });
+      // Ошибки на английском этапе собираем в отдельный список: после всей группы
+      // эти слова будут повторены в том же направлении (английское слово → русский перевод).
+      if (p.stage === 'study' && task.direction === 'en') {
+        p.hardIds = p.hardIds || [];
+        if (p.hardIds.indexOf(w.id) === -1) p.hardIds.push(w.id);
       }
     }
     try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
