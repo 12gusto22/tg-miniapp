@@ -404,6 +404,26 @@
   @media (max-width:360px) { .profile-focus-card { gap:9px; padding:10px; } .profile-focus-icon { width:38px; height:38px; } .profile-focus-desc { font-size:10px; } .profile-badge { padding:4px 6px; font-size:10px; } }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* ===== Библиотека ===== */
+  .lib { padding: 20px 16px 32px; max-width: 560px; margin: 0 auto; }
+  .lib-title { margin: 0 0 16px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+  .lib-levels { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; }
+  .lib-levels button { flex: none; height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: var(--bg2); color: var(--hint); font: inherit; font-weight: 600; }
+  .lib-levels button.is-on { background: var(--accent); color: var(--accent-text); }
+  .lib-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .lib-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; }
+  .lib-item:active { transform: scale(.985); }
+  .lib-item b { font-weight: 650; } .lib-item small { color: var(--hint); font-size: 13px; white-space: nowrap; }
+  .lib-empty { color: var(--hint); margin-top: 24px; text-align: center; }
+  .lib-art h2 { display: none; } .lib-art { line-height: 1.5; font-size: 16px; }
+  .lib-art p { margin: 10px 0; } .lib-art ul, .lib-art ol { padding-left: 22px; margin: 8px 0; } .lib-art li { margin: 4px 0; }
+  .lib-art blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--bg2); border-radius: 0 10px 10px 0; }
+  .lib-tbl { overflow-x: auto; margin: 10px 0; } .lib-art table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .lib-art th, .lib-art td { padding: 7px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; } .lib-art th { background: var(--bg2); }
+  .lib-ai { margin: 16px 0 0; padding: 14px; border-radius: 14px; background: var(--bg2); }
+  .lib-ai p { margin: 6px 0 10px; color: var(--hint); font-size: 14px; }
+  .lib-ai button { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -450,9 +470,8 @@
 </main>
 
 <!-- ============ ТЕОРИЯ ============ -->
-<main class="tab tab-empty" id="tab-theory">
-  <h1>Теория</h1>
-  <p>Раздел пока пуст</p>
+<main class="tab" id="tab-theory">
+  <div id="library" class="lib"></div>
 </main>
 
 <!-- ============ МЕДИА ============ -->
@@ -510,7 +529,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Словарь
   </button>
   <button data-tab="tab-theory">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Z"/><path d="M12 6v14"/></svg>Теория
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Z"/><path d="M12 6v14"/></svg>Библиотека
   </button>
   <button data-tab="tab-media">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Медиа
@@ -564,7 +583,7 @@
 
   function updateBackButton() {
     if (!tg || !tg.BackButton) return;
-    var needBack = currentTab === 'tab-dictionary' && dictStack.length > 1;
+    var needBack = (currentTab === 'tab-dictionary' && dictStack.length > 1) || (currentTab === 'tab-theory' && libStack && libStack.length > 1);
     needBack ? tg.BackButton.show() : tg.BackButton.hide();
   }
 
@@ -1985,9 +2004,50 @@
   });
   if (tg && tg.BackButton) tg.BackButton.onClick(function () {
     if (document.getElementById('pr-menu').classList.contains('is-open')) closePracticeMenu();
+    else if (currentTab === 'tab-theory') libBack();
     else dictBack();
   });
 
+  /* --- Библиотека --- */
+  var LIB_BLOCKS = [['grammar', 'Грамматика'], ['phonetics', 'Фонетика'], ['speech', 'Речевые модели'], ['writing', 'Письмо'], ['mistakes', 'Типичные ошибки']];
+  var LIB_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+  // Статьи подставляет tools/import_library.py из Markdown-экспорта документа; вручную не править
+  // LIB-IMPORT:BEGIN
+var LIB_SRC = {};
+// LIB-IMPORT:END
+  var libEl = document.getElementById('library'), libStack = [{ v: 'home' }], libLevel = 'A1';
+  function libItems(l, b) { return (LIB_SRC[l] || {})[b] || []; }
+  function libBack() { if (libStack.length > 1) { libStack.pop(); libRender(); } }
+  function libRender() {
+    var s = libStack[libStack.length - 1], h = '', items;
+    if (s.v === 'home') {
+      h = '<h1 class="lib-title">Библиотека</h1><div class="lib-levels">' + LIB_LEVELS.map(function (l) {
+        return '<button data-lib-level="' + l + '"' + (l === libLevel ? ' class="is-on"' : '') + '>' + l + '</button>'; }).join('') + '</div>';
+      var rows = LIB_BLOCKS.filter(function (b) { return libItems(libLevel, b[0]).length; });
+      h += rows.length ? '<ul class="lib-list">' + rows.map(function (b) {
+        return '<li><button class="lib-item" data-lib-block="' + b[0] + '"><b>' + b[1] + '</b><small>' + libItems(libLevel, b[0]).length + ' ст.</small></button></li>'; }).join('') + '</ul>'
+        : '<p class="lib-empty">Материалы для уровня ' + libLevel + ' скоро появятся</p>';
+    } else if (s.v === 'block') {
+      items = libItems(libLevel, s.b);
+      h = '<h1 class="lib-title">' + LIB_BLOCKS.filter(function (b) { return b[0] === s.b; })[0][1] + ' ' + libLevel + '</h1><ul class="lib-list">' + items.map(function (a, i) {
+        return '<li><button class="lib-item" data-lib-art="' + i + '"><b>' + a.t + '</b></button></li>'; }).join('') + '</ul>';
+    } else {
+      var a = libItems(libLevel, s.b)[s.i];
+      h = '<h1 class="lib-title">' + a.t + '</h1><div class="lib-art">' + a.h + '</div>';
+    }
+    libEl.innerHTML = h; window.scrollTo(0, 0); updateBackButton();
+  }
+  libEl.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var top = libStack[libStack.length - 1];
+    if (t.dataset.libLevel) { libLevel = t.dataset.libLevel; libRender(); }
+    else if (t.dataset.libBlock) { libStack.push({ v: 'block', b: t.dataset.libBlock }); libRender(); }
+    else if (t.dataset.libArt) { libStack.push({ v: 'article', b: top.b, i: +t.dataset.libArt }); libRender(); }
+    else if (t.dataset.libCopy) {
+      try { navigator.clipboard.writeText(t.dataset.libCopy).then(function () { toast('Запрос скопирован'); }); } catch (err) { toast('Не удалось скопировать'); }
+    }
+  });
+  libRender();
   /* --- Медиа --- */
   var MEDIA_SECTIONS = [['movies', 'Фильмы'], ['cartoons', 'Мультфильмы'], ['series', 'Сериалы'], ['podcasts', 'Подкасты'], ['youtube', 'Ютуб шоу']];
   var MEDIA_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
