@@ -406,6 +406,19 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
   /* ===== Библиотека ===== */
+  .profile-cal { margin-top: 14px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; font-size: 14px; }
+  .cal-head button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 20px; line-height: 1; }
+  .cal-head button:disabled { opacity: .25; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; text-align: center; }
+  .cal-grid i { font-style: normal; font-size: 10px; color: var(--hint); padding-bottom: 2px; }
+  .cal-grid .cd { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto; border-radius: 50%; font-size: 13px; }
+  .cal-grid .cd.is-on { background: #30a46c; color: #fff; font-weight: 600; }
+  .cal-grid .cd.is-missed { background: rgba(229, 72, 77, .14); color: #e5484d; }
+  .cal-grid .cd.is-today { box-shadow: 0 0 0 2px var(--accent); }
+  .cal-grid .cd.is-future { color: var(--hint); opacity: .45; }
+  .cal-sub { margin-top: 8px; text-align: center; font-size: 12px; color: var(--hint); }
+  .profile-cal-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); font-size: 13px; line-height: 1.4; }
   .lib { padding: 20px 16px 32px; max-width: 560px; margin: 0 auto; }
   .lib-title { margin: 0 0 16px; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   .lib-levels { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; }
@@ -415,6 +428,11 @@
   .lib-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--bg2); color: var(--text); font: inherit; text-align: left; }
   .lib-item:active { transform: scale(.985); }
   .lib-item b { font-weight: 650; } .lib-item small { color: var(--hint); font-size: 13px; white-space: nowrap; }
+  .lib-row { display: flex; gap: 6px; } .lib-row .lib-item { flex: 1; min-width: 0; } .lib-sub { display: block; margin: 2px 0 0; color: var(--hint); font-size: 13px; }
+  .lib-star { flex: none; width: 48px; border: 0; border-radius: 14px; background: var(--bg2); color: var(--hint); font-size: 22px; } .lib-star.is-on { color: #f5b301; }
+  .lib-search { width: 100%; height: 40px; margin: 0 0 12px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg2); color: var(--text); font: inherit; }
+  .lib-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .lib-btn { height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; } .lib-btn-alt { background: var(--bg2); color: var(--text); }
   .lib-empty { color: var(--hint); margin-top: 24px; text-align: center; }
   .lib-art h2 { display: none; } .lib-art { line-height: 1.5; font-size: 16px; }
   .lib-art p { margin: 10px 0; } .lib-art ul, .lib-art ol { padding-left: 22px; margin: 8px 0; } .lib-art li { margin: 4px 0; }
@@ -439,9 +457,11 @@
     <div class="profile-goal" aria-label="Дневная цель">
       <div class="profile-goal-text" id="profile-goal-text"></div>
       <div class="profile-goal-bar" id="profile-goal-bar"><i></i></div>
-      <div class="profile-week" id="profile-week" role="img"></div>
+      <div class="profile-cal" id="profile-week"></div>
+      <div class="profile-cal-note" id="profile-cal-note" hidden></div>
     </div>
   </section>
+  <section class="profile-section" id="profile-lib" hidden></section>
   <section class="profile-section" aria-labelledby="profile-progress-title">
     <h2 class="profile-section-title" id="profile-progress-title">МОЙ ПРОГРЕСС</h2>
     <div class="profile-stats">
@@ -458,8 +478,8 @@
       <button class="profile-focus-card" type="button" data-profile-action="leech" id="profile-leech-card"><span class="profile-focus-icon" style="--focus-color:#e5484d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Сложные слова</span><span class="profile-focus-desc" id="profile-leech-desc">Слова, в которых ты чаще всего ошибаешься. Потренируй их отдельно.</span></span><span class="profile-badge" id="profile-leech-count">0 слов</span></button>
       <button class="profile-focus-card" type="button" data-profile-action="chat"><span class="profile-focus-icon" style="--focus-color:#35a7c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3.5-.8L4 20l1-4a7.5 7.5 0 0 1-1-4.5A7.5 7.5 0 0 1 12 4h.5a7.5 7.5 0 0 1 7.5 7.5z"/><path d="M8 11h8M8 14h5"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Продолжить диалог</span><span class="profile-focus-desc">Вернись к разговору с AI, который ты начал в прошлый раз.</span></span></button>
       <button class="profile-focus-card" type="button" data-profile-action="errors"><span class="profile-focus-icon" style="--focus-color:#e39a55"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3z"/><path d="M12 9v4M12 16.5h.01"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Ошибки в диалогах</span><span class="profile-focus-desc">Посмотри ошибки, которые AI обнаружил в твоих предыдущих разговорах.</span></span><span class="profile-badge">— ошибок</span></button>
-      <button class="profile-focus-card" type="button" data-profile-action="cinema"><span class="profile-focus-icon" style="--focus-color:#d47e9e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title" id="profile-cinema-title">Посмотрите фильм</span><span class="profile-focus-desc">Продолжи просмотр с того момента, на котором остановился.</span></span></button>
-      <button class="profile-focus-card" type="button" data-profile-action="theory"><span class="profile-focus-icon" style="--focus-color:#5aa889"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1 6-.5 9 1.5 3-2 6-2.5 9-1.5v14c-3-1-6-.5-9 1.5-3-2-6-2.5-9-1.5z"/><path d="M12 7v14"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Немного теории</span><span class="profile-focus-desc">Для ускорения обучения рекомендуем изучать теорию и закреплять знания на практике.</span></span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="cinema"><span class="profile-focus-icon" style="--focus-color:#d47e9e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title" id="profile-cinema-title">Медиа</span><span class="profile-focus-desc">Фильмы, сериалы, подкасты и ютуб-шоу на английском. Продолжи с того места, где остановился.</span></span></button>
+      <button class="profile-focus-card" type="button" data-profile-action="theory"><span class="profile-focus-icon" style="--focus-color:#5aa889"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1 6-.5 9 1.5 3-2 6-2.5 9-1.5v14c-3-1-6-.5-9 1.5-3-2-6-2.5-9-1.5z"/><path d="M12 7v14"/></svg></span><span class="profile-focus-copy"><span class="profile-focus-title">Библиотека</span><span class="profile-focus-desc">Книги, журналы, статьи и посты под твой уровень. Добавляй понравившееся в избранное.</span></span></button>
     </div>
   </section>
 </main>
@@ -579,6 +599,7 @@
   var LEARNED_COUNTER_ENABLED = true;
 
   var currentTab = 'tab-profile';
+  var calOffset = 0;               // смещение месяца в календаре профиля: 0 — текущий, -1 — прошлый и т. д.
   var dictStack = ['dict-home'];   // история переходов внутри словаря
 
   function updateBackButton() {
@@ -596,7 +617,7 @@
     updateBackButton();
     if (window.syncSwipes) window.syncSwipes();
     if (id !== 'tab-dictionary' && window.Speech) window.Speech.stop();
-    if (id === 'tab-profile') renderProfile();
+    if (id === 'tab-profile') { renderProfile(); libRenderFav(); }
     if (id === 'tab-media' && window.mediaOnShow) window.mediaOnShow();
   }
   document.querySelector('.tabbar').addEventListener('click', function (e) {
@@ -648,20 +669,40 @@
       goalBar.classList.toggle('is-done', done);
       goalBar.firstElementChild.style.width = Math.min(100, dd.cards / DAILY_GOAL * 100) + '%';
     }
-    var weekEl = document.getElementById('profile-week');
-    if (weekEl && practiceDays) {
-      var today = new Date(), todayKey = localDateKey(today), mon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
-      var names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], html = '', done = 0, missedN = 0;
-      var firstKey = Object.keys(practiceDays).sort()[0] || '';      // дата первой практики: до неё пропусков нет
-      for (var wi = 0; wi < 7; wi++) {
-        var dayDate = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + wi), key = localDateKey(dayDate);
-        var on = !!practiceDays[key]; if (on) done++;
-        var missed = !on && firstKey !== '' && key > firstKey && key < todayKey;   // только прошедшие дни после первой практики; сегодня и будущее — нейтрально
-        if (missed) missedN++;
-        html += '<span class="wd' + (on ? ' is-on' : '') + (missed ? ' is-missed' : '') + (key === todayKey ? ' is-today' : '') + (key > todayKey ? ' is-future' : '') + '"><i></i><b>' + names[wi] + '</b></span>';
+    var calEl = document.getElementById('profile-week');
+    if (calEl && practiceDays) {
+      var now = new Date(), todayKey = localDateKey(now), off = calOffset || 0;
+      var monthDays = function (d) {                                  // дни практики в месяце
+        var n = 0, last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        for (var k = 1; k <= last; k++) if (practiceDays[localDateKey(new Date(d.getFullYear(), d.getMonth(), k))]) n++;
+        return n;
+      };
+      var monthName = function (d) { return d.toLocaleDateString('ru-RU', { month: 'long' }); };
+      var dayWord = function (n) { return n % 10 === 1 && n % 100 !== 11 ? 'день' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дня' : 'дней'); };
+      var firstKey = Object.keys(practiceDays).sort()[0] || '';     // до первой практики пропусков нет
+      var vm = new Date(now.getFullYear(), now.getMonth() + off, 1), vname = monthName(vm), cells = '';
+      for (var li = 0; li < (vm.getDay() + 6) % 7; li++) cells += '<span></span>';
+      for (var di = 1, dim = new Date(vm.getFullYear(), vm.getMonth() + 1, 0).getDate(); di <= dim; di++) {
+        var dk = localDateKey(new Date(vm.getFullYear(), vm.getMonth(), di));
+        cells += '<span class="cd' + (practiceDays[dk] ? ' is-on' : '') + (!practiceDays[dk] && firstKey && dk > firstKey && dk < todayKey ? ' is-missed' : '') + (dk === todayKey ? ' is-today' : '') + (dk > todayKey ? ' is-future' : '') + '">' + di + '</span>';
       }
-      weekEl.innerHTML = html;
-      weekEl.setAttribute('aria-label', 'Практика на этой неделе: ' + done + ' из 7 дней' + (missedN ? ', пропущено: ' + missedN : ''));
+      calEl.innerHTML = '<div class="cal-head"><button type="button" data-cal-nav="-1" aria-label="Предыдущий месяц">‹</button><b>' + vname.charAt(0).toLocaleUpperCase() + vname.slice(1) + ' ' + vm.getFullYear() +
+        '</b><button type="button" data-cal-nav="1" aria-label="Следующий месяц"' + (off >= 0 ? ' disabled' : '') + '>›</button></div><div class="cal-grid">' +
+        ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(function (n) { return '<i>' + n + '</i>'; }).join('') + cells + '</div><div class="cal-sub">Дней практики: ' + monthDays(vm) + '</div>';
+      // Итоги месяца: в последний день месяца и первые 3 дня следующего сравниваем завершённый месяц с предыдущим
+      var noteEl = document.getElementById('profile-cal-note'), cur = new Date(now.getFullYear(), now.getMonth(), 1), msg = '';
+      var isLast = now.getDate() === new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      var target = isLast ? cur : (now.getDate() <= 3 ? new Date(cur.getFullYear(), cur.getMonth() - 1, 1) : null);
+      if (target) {
+        var prev = new Date(target.getFullYear(), target.getMonth() - 1, 1), a = monthDays(target), b = monthDays(prev);
+        if (a || b) {
+          msg = 'Итоги: ' + monthName(target) + ' — ' + a + ' ' + dayWord(a) + ', ' + monthName(prev) + ' — ' + b + ' ' + dayWord(b) + '. ' +
+            (a > b ? 'Вы занимались усерднее, чем в предыдущем месяце. Так держать!'
+              : a < b ? 'Предыдущий месяц был продуктивнее. Ничего страшного: поставьте цель чуть выше, и в новом месяце вы легко его превзойдёте!'
+              : 'Темп такой же, как в предыдущем месяце. Добавьте пару дней практики, и результат вырастет!');
+        }
+      }
+      if (noteEl) { noteEl.hidden = !msg; noteEl.textContent = msg; }
     }
     var leechCard = document.getElementById('profile-leech-card');
     if (leechCard && typeof srsProgress !== 'undefined') {
@@ -715,6 +756,11 @@
       // TODO: В проекте пока нет раздела ошибок AI-диалогов и данных для счётчика.
       toast('Раздел ошибок пока недоступен');
     }
+  });
+
+  profile.addEventListener('click', function (e) {
+    var nb = e.target.closest('[data-cal-nav]');
+    if (nb && !nb.disabled) { calOffset = Math.min(0, (calOffset || 0) + Number(nb.dataset.calNav)); renderProfile(); }
   });
 
   /* --- Словарь --- */
@@ -2009,45 +2055,82 @@
   });
 
   /* --- Библиотека --- */
-  var LIB_BLOCKS = [['grammar', 'Грамматика'], ['phonetics', 'Фонетика'], ['speech', 'Речевые модели'], ['writing', 'Письмо'], ['mistakes', 'Типичные ошибки']];
+  var LIB_SECTIONS = [['read', 'Что почитать', 'Книги, журналы, статьи и посты']];   // новый раздел — добавьте строку и его список материалов
   var LIB_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
-  // Статьи подставляет tools/import_library.py из Markdown-экспорта документа; вручную не править
+  var LIB_TYPES = { book: 'Книга', magazine: 'Журнал', article: 'Статья', post: 'Пост' };
+  // Материалы раздела «Что почитать». Новый материал — добавьте объект:
+  //   { id: 'уникальный-id', type: 'book|magazine|article|post', title: '', author: '', levels: ['A2', 'B1'] (один уровень или диапазон), desc: '', url: 'https://…' }
+  var LIB_READ = [];
+  // Статьи теории подставляет tools/import_library.py (отдельный раздел появится позже); вручную не править
   // LIB-IMPORT:BEGIN
 var LIB_SRC = {};
 // LIB-IMPORT:END
-  var libEl = document.getElementById('library'), libStack = [{ v: 'home' }], libLevel = 'A1';
-  function libItems(l, b) { return (LIB_SRC[l] || {})[b] || []; }
-  function libBack() { if (libStack.length > 1) { libStack.pop(); libRender(); } }
-  function libRender() {
-    var s = libStack[libStack.length - 1], h = '', items;
-    if (s.v === 'home') {
-      h = '<h1 class="lib-title">Библиотека</h1><div class="lib-levels">' + LIB_LEVELS.map(function (l) {
-        return '<button data-lib-level="' + l + '"' + (l === libLevel ? ' class="is-on"' : '') + '>' + l + '</button>'; }).join('') + '</div>';
-      var rows = LIB_BLOCKS.filter(function (b) { return libItems(libLevel, b[0]).length; });
-      h += rows.length ? '<ul class="lib-list">' + rows.map(function (b) {
-        return '<li><button class="lib-item" data-lib-block="' + b[0] + '"><b>' + b[1] + '</b><small>' + libItems(libLevel, b[0]).length + ' ст.</small></button></li>'; }).join('') + '</ul>'
-        : '<p class="lib-empty">Материалы для уровня ' + libLevel + ' скоро появятся</p>';
-    } else if (s.v === 'block') {
-      items = libItems(libLevel, s.b);
-      h = '<h1 class="lib-title">' + LIB_BLOCKS.filter(function (b) { return b[0] === s.b; })[0][1] + ' ' + libLevel + '</h1><ul class="lib-list">' + items.map(function (a, i) {
-        return '<li><button class="lib-item" data-lib-art="' + i + '"><b>' + a.t + '</b></button></li>'; }).join('') + '</ul>';
-    } else {
-      var a = libItems(libLevel, s.b)[s.i];
-      h = '<h1 class="lib-title">' + a.t + '</h1><div class="lib-art">' + a.h + '</div>';
-    }
-    libEl.innerHTML = h; window.scrollTo(0, 0); updateBackButton();
+  var LIB_FAV_KEY = 'lib.fav.v1.' + userId, libFav = [];
+  try { libFav = JSON.parse(window.localStorage.getItem(LIB_FAV_KEY)) || []; } catch (e) {}
+  var libEl = document.getElementById('library'), libStack = [{ v: 'home' }], libQ = '', libLv = 'all';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function libById(id) { return LIB_READ.filter(function (m) { return m.id === id; })[0]; }
+  function libRange(m) { var i = (m.levels || []).map(function (l) { return LIB_LEVELS.indexOf(l); }); return [Math.min.apply(null, i), Math.max.apply(null, i)]; }
+  function libMeta(m) {
+    var r = libRange(m), lv = r[0] === r[1] ? LIB_LEVELS[r[0]] : LIB_LEVELS[r[0]] + '–' + LIB_LEVELS[r[1]];
+    return [LIB_TYPES[m.type], lv, m.author].filter(Boolean).map(esc).join(' · ');
   }
-  libEl.addEventListener('click', function (e) {
-    var t = e.target.closest('button'); if (!t) return;
-    var top = libStack[libStack.length - 1];
-    if (t.dataset.libLevel) { libLevel = t.dataset.libLevel; libRender(); }
-    else if (t.dataset.libBlock) { libStack.push({ v: 'block', b: t.dataset.libBlock }); libRender(); }
-    else if (t.dataset.libArt) { libStack.push({ v: 'article', b: top.b, i: +t.dataset.libArt }); libRender(); }
-    else if (t.dataset.libCopy) {
-      try { navigator.clipboard.writeText(t.dataset.libCopy).then(function () { toast('Запрос скопирован'); }); } catch (err) { toast('Не удалось скопировать'); }
+  function libIsFav(id) { return libFav.indexOf(id) !== -1; }
+  function libToggleFav(id) {
+    libFav = libIsFav(id) ? libFav.filter(function (x) { return x !== id; }) : libFav.concat(id);
+    try { window.localStorage.setItem(LIB_FAV_KEY, JSON.stringify(libFav)); } catch (e) {}
+    libRenderFav();
+    if (libStack[libStack.length - 1].v === 'item') libRender(); else libResults();
+  }
+  function libBack() { if (libStack.length > 1) { libStack.pop(); libRender(); } }
+  function libRow(m, star) {
+    return '<li class="lib-row"><button class="lib-item" data-lib-open="' + esc(m.id) + '"><span><b>' + esc(m.title) + '</b><small class="lib-sub">' + libMeta(m) + '</small></span></button>' +
+      (star ? '<button class="lib-star' + (libIsFav(m.id) ? ' is-on' : '') + '" data-lib-fav="' + esc(m.id) + '" aria-label="Избранное">' + (libIsFav(m.id) ? '★' : '☆') + '</button>' : '') + '</li>';
+  }
+  function libResults() {
+    var q = libQ.trim().toLowerCase(), box = document.getElementById('lib-results'); if (!box) return;
+    var rows = LIB_READ.filter(function (m) {
+      var r = libRange(m), i = LIB_LEVELS.indexOf(libLv);
+      return (libLv === 'all' || (i >= r[0] && i <= r[1])) && (!q || (m.title + ' ' + (m.author || '') + ' ' + (m.desc || '')).toLowerCase().indexOf(q) !== -1);
+    });
+    box.innerHTML = rows.length ? rows.map(function (m) { return libRow(m, true); }).join('') :
+      '<li class="lib-empty">' + (LIB_READ.length ? 'Ничего не найдено' : 'Материалов пока нет') + '</li>';
+  }
+  function libRender() {
+    var s = libStack[libStack.length - 1], h = '';
+    if (s.v === 'home') {
+      h = '<h1 class="lib-title">Библиотека</h1><ul class="lib-list">' + LIB_SECTIONS.map(function (x) {
+        return '<li><button class="lib-item" data-lib-sec="' + x[0] + '"><span><b>' + x[1] + '</b><small class="lib-sub">' + x[2] + '</small></span></button></li>'; }).join('') + '</ul>';
+    } else if (s.v === 'sec') {
+      h = '<h1 class="lib-title">Что почитать</h1><input id="lib-q" class="lib-search" type="search" placeholder="Поиск по названию или автору" value="' + esc(libQ) + '">' +
+        '<div class="lib-levels">' + ['all'].concat(LIB_LEVELS).map(function (l) {
+          return '<button data-lib-lv="' + l + '"' + (l === libLv ? ' class="is-on"' : '') + '>' + (l === 'all' ? 'Все' : l) + '</button>'; }).join('') + '</div><ul id="lib-results" class="lib-list"></ul>';
+    } else {
+      var m = libById(s.id);
+      h = !m ? '<p class="lib-empty">Материал не найден</p>' : '<h1 class="lib-title">' + esc(m.title) + '</h1><p class="lib-sub">' + libMeta(m) + '</p>' +
+        (m.desc ? '<p>' + esc(m.desc) + '</p>' : '') + '<div class="lib-actions">' + (m.url ? '<button class="lib-btn" data-lib-go="' + esc(m.id) + '">Открыть</button>' : '') +
+        '<button class="lib-btn lib-btn-alt" data-lib-fav="' + esc(m.id) + '">' + (libIsFav(m.id) ? '★ В избранном' : '☆ В избранное') + '</button></div>';
     }
+    libEl.innerHTML = h; if (s.v === 'sec') libResults(); window.scrollTo(0, 0); updateBackButton();
+  }
+  function libOpen(id) { showTab('tab-theory'); libStack = [{ v: 'home' }, { v: 'sec', s: 'read' }, { v: 'item', id: id }]; libRender(); }
+  function libRenderFav() {                                    // мини-блок на главной (профиль): избранные материалы
+    var box = document.getElementById('profile-lib'); if (!box) return;
+    var items = libFav.map(libById).filter(Boolean).slice(-3).reverse();
+    box.hidden = !items.length;
+    box.innerHTML = items.length ? '<h2 class="profile-section-title">ИЗБРАННОЕ ИЗ БИБЛИОТЕКИ</h2><ul class="lib-list">' + items.map(function (m) { return libRow(m, false); }).join('') + '</ul>' : '';
+  }
+  document.getElementById('profile-lib').addEventListener('click', function (e) { var t = e.target.closest('[data-lib-open]'); if (t) libOpen(t.dataset.libOpen); });
+  libEl.addEventListener('input', function (e) { if (e.target.id === 'lib-q') { libQ = e.target.value; libResults(); } });
+  libEl.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return; var d = t.dataset;
+    if (d.libSec) { libStack.push({ v: 'sec', s: d.libSec }); libRender(); }
+    else if (d.libLv) { libLv = d.libLv; libEl.querySelectorAll('[data-lib-lv]').forEach(function (b) { b.classList.toggle('is-on', b === t); }); libResults(); }
+    else if (d.libOpen) { libStack.push({ v: 'item', id: d.libOpen }); libRender(); }
+    else if (d.libFav) libToggleFav(d.libFav);
+    else if (d.libGo) { var m = libById(d.libGo); if (m && tg && tg.openLink) tg.openLink(m.url); else if (m) window.open(m.url, '_blank'); }
   });
-  libRender();
+  libRender(); libRenderFav();
   /* --- Медиа --- */
   var MEDIA_SECTIONS = [['movies', 'Фильмы'], ['cartoons', 'Мультфильмы'], ['series', 'Сериалы'], ['podcasts', 'Подкасты'], ['youtube', 'Ютуб шоу']];
   var MEDIA_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
