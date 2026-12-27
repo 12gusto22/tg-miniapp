@@ -406,6 +406,17 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
   /* ===== Библиотека ===== */
+  .dict-addword { display: block; width: 100%; height: 44px; margin: 0 0 12px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; }
+  .dict-del { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--hint); font: inherit; font-size: 12px; text-decoration: underline; }
+  .aw-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+  .aw-backdrop[hidden] { display: none; }
+  .aw-sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0; background: var(--bg); color: var(--text); }
+  .aw-sheet h2 { margin: 0 0 12px; font-size: 18px; }
+  .aw-sheet label { display: block; margin: 0 0 10px; font-size: 13px; color: var(--hint); }
+  .aw-sheet input, .aw-sheet select { display: block; width: 100%; height: 42px; margin-top: 4px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--bg2); color: var(--text); font: inherit; font-size: 16px; }
+  .aw-msg { min-height: 18px; margin: 4px 0 10px; font-size: 13px; color: #e5484d; } .aw-msg.is-ok { color: #30a46c; }
+  .aw-actions { display: flex; gap: 8px; } .aw-actions button { flex: 1; height: 44px; border: 0; border-radius: 12px; background: var(--bg2); color: var(--text); font: inherit; font-weight: 600; }
+  .aw-actions .aw-primary { background: var(--accent); color: var(--accent-text); }
   .profile-cal { margin-top: 14px; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; font-size: 14px; }
   .cal-head button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--text); font-size: 20px; line-height: 1; }
@@ -798,6 +809,8 @@
     { title: 'Заботьтесь о своем здоровье', color: '#ef4444', items: placeholders('health', 'heart') },
     { title: 'Сдайте экзамен на отлично', color: '#6366f1', items: placeholders('exam', 'clip') }
   ];
+  GROUPS.unshift({ title: 'Ваши слова', color: '#ec4899', items: [
+    { id: 'dict-mine', name: 'Мои слова', title: 'Мои слова', sub: '', ico: 'bookOpen', emptyTitle: 'Пока нет своих слов', emptyText: 'Нажмите «Добавить слово», чтобы создать свою карточку.' } ] });
 
   var dict = document.getElementById('dictionary');
   var toastTimer;
@@ -840,6 +853,20 @@
   var COUNTED_STORE_KEY = 'profile.learned-counter.v1.' + userId;   // отдельный счётчик для профиля (пока выключен)
   var DAYS_STORE_KEY = 'learning.days.v1.' + userId;
   var reviewMemoryStore = null, learnedMemoryStore = null, daysMemoryStore = null;
+
+  // --- Свои слова: пользователь добавляет их сам; хранятся на устройстве и работают как обычные слова базы ---
+  var CUSTOM_STORE_KEY = 'dict.custom.v1.' + userId, customWords = [];
+  try { customWords = JSON.parse(window.localStorage.getItem(CUSTOM_STORE_KEY)) || []; } catch (e) { customWords = []; }
+  if (!Array.isArray(customWords)) customWords = [];
+  function registerCustom(c) {
+    if (WORD_BY_ID[c.id]) return null;
+    var w = { id: c.id, en: c.en, pron: '', ru: c.ru, ex: c.ex || '', exRu: '', cefr: c.lv || '', pos: '', cat: 'dict-mine', category: 'Мои слова', level: c.lv || '', custom: true };
+    WORDS.push(w); WORD_BY_ID[w.id] = w; (BY_CAT['dict-mine'] = BY_CAT['dict-mine'] || {})[w.id] = 1;
+    return w;
+  }
+  customWords = customWords.filter(function (c) { return c && c.id && c.en && c.ru; });
+  customWords.forEach(registerCustom);
+  function saveCustom() { try { window.localStorage.setItem(CUSTOM_STORE_KEY, JSON.stringify(customWords)); } catch (e) {} }
   function loadIdList(key, fallback) {
     var raw = null, ids = [], seen = {};
     try { raw = window.localStorage.getItem(key); } catch (e) {}
@@ -1159,7 +1186,8 @@
       '<div class="dict-word-main"><div class="dict-word-top">' +
       '<span class="dict-en">' + esc(w.en) + '</span><span class="dict-pos">' + esc(w.pos) + '</span>' +
       (function () { var st = wordStatus(w.id); return '<span class="dict-status s-' + st + '">' + STATUS_LABEL[st] + '</span>'; })() + '</div>' +
-      '<div class="dict-tr">' + esc(w.ru) + '</div></div>' +
+      '<div class="dict-tr">' + esc(w.ru) + '</div>' +
+      (w.custom ? '<button type="button" class="dict-del" data-delword="' + esc(w.id) + '">Удалить</button>' : '') + '</div>' +
       '<button class="dict-add' + (on ? ' is-on' : '') + '" data-add="' + esc(w.id) + '" aria-pressed="' + on + '" aria-label="' +
       (on ? 'Убрать из словаря: ' : 'Добавить в словарь: ') + esc(w.en) + '">' + (on ? ICON_ON : ICON_OFF) + '</button></li>';
   }
@@ -1172,6 +1200,7 @@
       ? saved.map(function (i) { return WORD_BY_ID[i]; })
       : WORDS.filter(function (w) { return w.cat === id; });
     var total = list.length;
+    if (id === 'dict-all' && box.parentNode.dataset.origin === 'mine') list = list.filter(function (w) { return w && w.custom; });   // фильтр «Добавленные мной»
     if (filter !== 'all') list = list.filter(function (w) { return wordStatus(w.id) === filter; });
     box.dataset.stale = '0';
     var token = box._token = (box._token || 0) + 1;            // новая отрисовка отменяет недорисованную прежнюю
@@ -1249,6 +1278,51 @@
     toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 1800);
   }
 
+  // Добавление слова: возвращает текст ошибки или '' при успехе. Слово сразу попадает в «Все термины» (saved) и в «Мои слова»
+  function addCustomWord(en, ru, ex, lv) {
+    en = en.trim().replace(/\s+/g, ' '); ru = ru.trim(); ex = (ex || '').trim();
+    if (!en || !ru) return 'Заполните слово и перевод';
+    if (!/[A-Za-z]/.test(en) || en.length > 60) return 'Слово должно быть на английском, до 60 символов';
+    if (ru.length > 120 || ex.length > 160) return 'Слишком длинный текст';
+    var id = en.toLowerCase() + '|my|';
+    if (WORD_BY_ID[id]) return 'Это слово уже есть в «Моих словах»';
+    var c = { id: id, en: en, ru: ru, ex: ex, lv: lv || '' };
+    customWords.push(c); saveCustom();
+    registerCustom(c); addSaved(id); persist(); renderWords();
+    return '';
+  }
+  function deleteCustomWord(id) {
+    var w = WORD_BY_ID[id]; if (!w || !w.custom) return;
+    customWords = customWords.filter(function (c) { return c.id !== id; }); saveCustom();
+    WORDS.splice(WORDS.indexOf(w), 1); delete WORD_BY_ID[id]; delete (BY_CAT['dict-mine'] || {})[id];
+    removeSaved(id); persist();
+    if (srsProgress[id]) { delete srsProgress[id]; saveSrs(); }
+    saveLastReviewIds(lastReviewIds); saveLearnedWordIds(learnedWordIds);       // списки очищаются от удалённого слова
+    renderWords();
+  }
+  var addSheet = document.createElement('div');
+  addSheet.className = 'aw-backdrop'; addSheet.hidden = true;
+  addSheet.innerHTML = '<div class="aw-sheet" role="dialog" aria-modal="true" aria-labelledby="aw-title"><h2 id="aw-title">Новое слово</h2>' +
+    '<label>Слово на английском<input id="aw-en" maxlength="60" autocomplete="off" autocapitalize="none"></label>' +
+    '<label>Перевод<input id="aw-ru" maxlength="120" autocomplete="off"></label>' +
+    '<label>Пример (необязательно)<input id="aw-ex" maxlength="160" autocomplete="off"></label>' +
+    '<label>Уровень (необязательно)<select id="aw-lv"><option value="">—</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select></label>' +
+    '<p class="aw-msg" id="aw-msg" role="status"></p>' +
+    '<div class="aw-actions"><button type="button" class="aw-primary" data-aw-add>Добавить</button><button type="button" data-aw-close>Готово</button></div></div>';
+  document.body.appendChild(addSheet);
+  function openAddWord() { addSheet.hidden = false; document.getElementById('aw-msg').textContent = ''; document.getElementById('aw-en').focus(); }
+  function closeAddWord() { addSheet.hidden = true; }
+  addSheet.addEventListener('click', function (e) {
+    if (e.target === addSheet || e.target.closest('[data-aw-close]')) return closeAddWord();
+    if (!e.target.closest('[data-aw-add]')) return;
+    var en = document.getElementById('aw-en'), ru = document.getElementById('aw-ru'), ex = document.getElementById('aw-ex'), msg = document.getElementById('aw-msg');
+    var err = addCustomWord(en.value, ru.value, ex.value, document.getElementById('aw-lv').value);
+    msg.classList.toggle('is-ok', !err);
+    msg.textContent = err || '✓ Добавлено в «Мои слова» и «Все термины»';
+    if (!err) { en.value = ''; ru.value = ''; ex.value = ''; en.focus(); try { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); } catch (x) {} }
+  });
+  addSheet.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); addSheet.querySelector('[data-aw-add]').click(); } });
+
   function pageHtml(id, title, emptyTitle, emptyText) {
     return '<section class="dict-screen has-practice" id="' + id + '">' +
       '<h1 class="dict-title">' + title + '</h1>' +
@@ -1269,6 +1343,8 @@
       '</button>' +
       '<div class="dict-study"><h2 class="dict-study-head">ИЗУЧИТЬ</h2>';
     var pages = pageHtml('dict-all', 'Все термины', 'Пока пусто', 'Нажмите на значок мозга справа от слова, чтобы добавить его сюда.');
+    pages = pages.replace('<div class="dict-filter" role="group" aria-label="Фильтр по статусу">',
+      '<div class="dict-filter" role="group" aria-label="Фильтр по происхождению"><button type="button" class="is-on" data-origin="all">Все слова</button><button type="button" data-origin="mine">Добавленные мной</button></div><div class="dict-filter" role="group" aria-label="Фильтр по статусу">');
 
     GROUPS.forEach(function (g) {
       home += '<div class="dict-group"><h3 class="dict-group-title">' + g.title + '</h3><div class="dict-folders">';
@@ -1278,11 +1354,13 @@
           '<span class="dict-tile-text"><span class="dict-folder-name">' + it.name + '</span>' +
           (it.sub ? '<span class="dict-folder-level">' + it.sub + '</span>' : '') +
           '<span class="dict-folder-count" data-count-for="' + it.id + '"></span></span></button>';
-        pages += pageHtml(it.id, it.title || it.name, 'Список слов пуст', 'Слова этой категории появятся здесь.');
+        pages += pageHtml(it.id, it.title || it.name, it.emptyTitle || 'Список слов пуст', it.emptyText || 'Слова этой категории появятся здесь.');
       });
       home += '</div></div>';
     });
     home += '</div></section>';
+    pages = pages.replace('<section class="dict-screen has-practice" id="dict-mine"><h1 class="dict-title">Мои слова</h1>',
+      '<section class="dict-screen has-practice" id="dict-mine"><h1 class="dict-title">Мои слова</h1><button type="button" class="dict-addword" data-addword>+ Добавить слово</button>');
     var practiceScreen = '<section class="dict-screen" id="dict-practice">' +
       '<h1 class="dict-title">Практика</h1>' +
       '<div class="pr-meta"><span id="pr-source"></span><span id="pr-count"></span></div>' +
@@ -2008,6 +2086,20 @@
       if (WORD_BY_ID[sid]) Speech.play(WORD_BY_ID[sid].en, { key: sid });
       return;
     }
+    if (e.target.closest('[data-addword]')) return openAddWord();
+    var dw = e.target.closest('[data-delword]');
+    if (dw) {
+      var did = dw.getAttribute('data-delword'), doDel = function () { deleteCustomWord(did); };
+      if (tg && tg.showConfirm) tg.showConfirm('Удалить слово и его прогресс?', function (yes) { if (yes) doDel(); });
+      else if (window.confirm('Удалить слово и его прогресс?')) doDel();
+      return;
+    }
+    var ob = e.target.closest('[data-origin]');
+    if (ob) {
+      var oscr = ob.closest('.dict-screen'); oscr.dataset.origin = ob.getAttribute('data-origin');
+      oscr.querySelectorAll('[data-origin]').forEach(function (b) { b.classList.toggle('is-on', b === ob); });
+      return renderList(oscr.querySelector('[data-words]'));
+    }
     var add = e.target.closest('[data-add]');
     if (add) return toggleWord(add.getAttribute('data-add'));
     if (e.target.closest('[data-pr-menu-close]') || e.target.id === 'pr-menu') return closePracticeMenu();
@@ -2046,10 +2138,12 @@
     }
   });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !addSheet.hidden) closeAddWord();
     if (e.key === 'Escape' && document.getElementById('pr-menu').classList.contains('is-open')) closePracticeMenu();
   });
   if (tg && tg.BackButton) tg.BackButton.onClick(function () {
     if (document.getElementById('pr-menu').classList.contains('is-open')) closePracticeMenu();
+    else if (!addSheet.hidden) closeAddWord();
     else if (currentTab === 'tab-theory') libBack();
     else dictBack();
   });
