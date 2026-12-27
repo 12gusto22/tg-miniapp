@@ -279,6 +279,7 @@
   .pr-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
   .pr-primary { background: var(--accent); color: var(--accent-text); }
   .pr-done-actions.single { grid-template-columns: 1fr; }
+  .pr-done-actions .pr-repeat { grid-column: 1 / -1; }
   .pr-learned-head { margin: 28px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--hint); }
   .pr-done .pr-note { margin: 10px 0 0; font-size: 16px; color: var(--text); }
   .pr-exit { background: var(--bg2); color: var(--text); }
@@ -1013,7 +1014,13 @@
   // mode: '' — обычный ответ; 'retry' — повтор сложного слова сразу после ошибки (интервал не растёт);
   // 'drill' — закрепление обратного направления в той же сессии, что и первое знакомство (не считается интервальным повторением).
   function recordSrsAnswer(wordId, direction, answer, mode) {
-    var now = Date.now(), entry = srsProgress[wordId] || (srsProgress[wordId] = {});
+    var now = Date.now();
+    if (mode === 'extra') {          // тренировка вне расписания: баллы, серии ошибок и «выучено» не меняются; забытое слово лишь возвращается раньше
+      var oldEntry = srsProgress[wordId], oldState = oldEntry && oldEntry[direction];
+      if (answer !== 'know' && oldState && oldState.dueAt > now + SRS_ERROR_DELAY) { oldState.dueAt = now + SRS_ERROR_DELAY; saveSrs(); }
+      return;
+    }
+    var entry = srsProgress[wordId] || (srsProgress[wordId] = {});
     var state = entry[direction] || (entry[direction] = { reps: 0, dueAt: 0, lapses: 0, lastAt: 0 });
     var reps = Number(state.reps) || 0, last = SRS_INTERVALS.length - 1;
     state.lastAt = now;
@@ -1275,7 +1282,7 @@
     var t = document.getElementById('dict-toast');
     t.textContent = msg; t.classList.add('is-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 1800);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, msg.length > 50 ? 3800 : 1800);
   }
 
   // Добавление слова: возвращает текст ошибки или '' при успехе. Слово сразу попадает в «Все термины» (saved) и в «Мои слова»
@@ -1561,7 +1568,7 @@
   }
   function sessionKey(sourceId, strategy) { return sourceId + '|' + strategy; }
   function savePracticeSession(p) {
-    if (!p || p.source === 'profile-review' || p.source === 'profile-leech' || p.mode === 'browse') return;
+    if (!p || p.extra || p.source === 'profile-review' || p.source === 'profile-leech' || p.mode === 'browse') return;
     var packedGroups = p.groups.map(function (group) { return group.map(function (item) {
       return { id: item.id, study: !!item.study, recall: !!item.recall, type: item.type || 'new', reviewDirection: item.reviewDirection || '' };
     }); });
@@ -1627,7 +1634,7 @@
       groups = buildStrategyGroups(sourceId, selectedStrategy);
     }
     if (!groups.length || !groups[0].length) {
-      toast(selectedStrategy === 'repeat' ? 'Пока нет слов, которым пора на повторение' : 'Новых карточек для изучения пока нет');
+      toast((selectedStrategy === 'repeat' ? 'Пока нет слов, которым пора на повторение' : 'Новых карточек для изучения пока нет') + '. Слова из «Учу» можно потренировать через фильтр «Учу».');
       return;
     }
     practice = newPractice(sourceId, groups, selectedStrategy);
@@ -1660,7 +1667,29 @@
       renderPractice();
     }
   }
+  // Тренировка вне расписания (повтор группы и слова из «Учу»/«Выучено»): тот же поток карточек, но интервалы SRS не меняются
+  function makeExtra(words, title, parent) {
+    var items = words.map(function (w) { return { id: w.id, study: true, recall: true, type: 'review', extra: true }; });
+    var np = newPractice(parent ? parent.source : 'extra', chunkGroups(items), parent ? parent.strategy : 'balanced');
+    np.extra = true; np.parent = parent || null; np.sourceTitle = title;
+    return np;
+  }
+  function startRepeat() {
+    var p = practice; if (!p || p.busy || p.stage !== 'done') return;
+    var words = p.group.map(function (it) { return WORD_BY_ID[it.id]; }).filter(Boolean);
+    if (!words.length) return;
+    practice = makeExtra(words, p.sourceTitle, p.parent || p);
+    dictGo('dict-practice'); renderPractice(); window.scrollTo(0, 0);
+  }
+  function startExtraFromScreen(sid, status) {
+    var words = wordsForCategory(sid).filter(function (w) { return wordStatus(w.id) === status; });
+    if (!words.length) { toast('В этом списке нет слов для тренировки'); return; }
+    var title = ((document.querySelector('#' + sid + ' .dict-title') || {}).textContent || 'Слова') + ' · ' + STATUS_LABEL[status];
+    practice = makeExtra(shuffleCopy(words), title, null);
+    dictGo('dict-practice'); renderPractice();
+  }
   function nextGroup() {
+    if (practice && practice.parent) practice = practice.parent;
     var p = practice;
     if (!p || p.busy || p.stage !== 'done' || p.g >= p.groups.length - 1) return;
     p.undo = null; p.typed = null;
@@ -1684,15 +1713,17 @@
     return '<ul>' + p.group.map(function (item) { return WORD_BY_ID[item.id]; }).filter(Boolean).map(wordRow).join('') + '</ul>';
   }
   function doneHtml(p) {
-    var last = p.g >= p.groups.length - 1;
-    var nextCount = last ? 0 : p.groups[p.g + 1].length;
+    var base = p.parent || p;                               // после повтора «Следующая группа» ведёт в основную сессию
+    var last = base.g >= base.groups.length - 1;
+    var nextCount = last ? 0 : base.groups[base.g + 1].length;
     var strategyText = STRATEGY_LABELS[p.strategy] || STRATEGY_LABELS.balanced;
     return '<div class="pr-done">' +
       '<div class="pr-popper">' + ICON_POPPER + '</div>' +
       '<h2>Так держать!</h2>' +
-      '<p>Стратегия: ' + esc(strategyText) + '</p>' +
-      (last ? '<p class="pr-note">На данный момент все доступные карточки этой стратегии пройдены.</p>' : '') +
+      (p.extra ? '<p>Тренировка вне расписания: интервалы повторений не менялись</p>' : '<p>Стратегия: ' + esc(strategyText) + '</p>') +
+      (last && !p.extra ? '<p class="pr-note">На данный момент все доступные карточки этой стратегии пройдены.</p>' : '') +
       '<div class="pr-done-actions' + (last ? ' single' : '') + '">' +
+        '<button class="pr-btn pr-repeat" data-pr-repeat>Повторить эти слова</button>' +
         (last ? '' : '<button class="pr-btn pr-primary" data-pr-next>Следующая группа: ' + nextCount + '</button>') +
         '<button class="pr-btn pr-exit" data-back>Выйти</button>' +
       '</div></div>' +
@@ -1822,7 +1853,7 @@
     if (!w || p.handled[p.idx]) return;
     var item = p.group.filter(function (i) { return i.id === w.id; })[0];
     // Повтор сложного слова не двигает интервал; обратное направление в одной сессии с первым знакомством — только закрепление
-    var mode = p.stage === 'hard' ? 'retry' : (p.stage === 'recall' && item && item.study && item.recall ? 'drill' : '');
+    var mode = item && item.extra ? 'extra' : (p.stage === 'hard' ? 'retry' : (p.stage === 'recall' && item && item.study && item.recall ? 'drill' : ''));
     p.undo = makeUndo(p, w.id);
     p.busy = true;
     p.handled[p.idx] = true;
@@ -2130,10 +2161,12 @@
     if (e.target.closest('[data-pr-continue]')) { var cp = practice; return cp && cp.typed ? answer(cp.typed.ok ? 'know' : 'unknown') : undefined; }
     if (e.target.closest('[data-pr-start]')) return startStage();
     if (e.target.closest('[data-pr-next]')) return nextGroup();
+    if (e.target.closest('[data-pr-repeat]')) return startRepeat();
     var pr = e.target.closest('[data-pr]');
     if (pr) return answer(pr.getAttribute('data-pr'));
     if (e.target.closest('[data-practice]')) {
-      var sec = e.target.closest('.dict-screen');
+      var sec = e.target.closest('.dict-screen'), sf = sec.dataset.statusFilter || 'all';
+      if (sf === 'learn' || sf === 'done') return startExtraFromScreen(sec.id, sf);   // в «Учу» и «Выучено» тренируем показанные слова вне расписания
       openPracticeMenu(sec.id);
     }
   });
